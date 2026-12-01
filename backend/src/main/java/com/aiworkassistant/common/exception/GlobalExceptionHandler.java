@@ -51,6 +51,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         this.messages = messages;
     }
 
+    @ExceptionHandler(FieldValidationException.class)
+    ResponseEntity<ProblemDetail> handleFieldValidation(FieldValidationException ex, HttpServletRequest request) {
+        ProblemDetail problem = problem(
+                ErrorCode.VALIDATION_ERROR, message("error.validation-error.detail", 1), request.getRequestURI());
+        problem.setProperty("errors", List.of(Map.of("field", ex.getField(), "message", message(ex.getMessageKey()))));
+        return ResponseEntity.badRequest()
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
     @ExceptionHandler(BusinessException.class)
     ResponseEntity<ProblemDetail> handleBusiness(BusinessException ex, HttpServletRequest request) {
         String detail = ex.getDetailKey() == null ? null : message(ex.getDetailKey(), ex.getArgs());

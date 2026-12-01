@@ -30,9 +30,13 @@ import AppFormField from '@/components/AppFormField.vue'
 import { toTypedSchema } from '@/lib/zod-form'
 import { applyServerErrors } from '@/lib/form-errors'
 import { fromDateTimeLocalValue, quickDueValue, toDateTimeLocalValue } from '@/lib/datetime'
+import { nativeSelectClass as selectClass } from '@/lib/styles'
 import { toProblem } from '@/api/problem'
 import { TASK_PRIORITIES, TASK_STATUSES, type TaskResponse } from '@/api/types'
-import { taskFormSchema } from '../schemas'
+import TaskReminders from '@/features/reminders/components/TaskReminders.vue'
+import { PRESET_OFFSETS, formatOffset } from '@/features/reminders/format'
+import { useSettingsQuery } from '@/features/settings/queries'
+import { REMINDER_DEFAULT, REMINDER_NONE, taskFormSchema, toReminderInputs } from '../schemas'
 import {
   useCreateTaskMutation,
   useDeleteTaskMutation,
@@ -61,6 +65,18 @@ const emptyValues = () => ({
   status: 'TODO' as const,
   dueAt: '',
   estimatedMinutes: undefined as number | undefined,
+  reminder: REMINDER_DEFAULT,
+})
+
+// Nhãn "Theo cài đặt (trước hạn 30 phút)" lấy từ cài đặt của người dùng
+const { data: settings } = useSettingsQuery()
+const offsetText = (minutes: number) => formatOffset(minutes, (key, n) => t(key, n))
+const defaultReminderLabel = computed(() => {
+  if (!settings.value) return t('reminders.defaultOptionPlain')
+  const minutes = settings.value.defaultReminderMinutes
+  return minutes
+    ? t('reminders.defaultOption', { offset: offsetText(minutes) })
+    : t('reminders.defaultOptionOff')
 })
 
 const { defineField, handleSubmit, errors, setFieldError, setFieldValue, resetForm } = useForm({
@@ -73,6 +89,12 @@ const [priority] = defineField('priority')
 const [status] = defineField('status')
 const [dueAt] = defineField('dueAt')
 const [estimatedMinutes] = defineField('estimatedMinutes')
+const [reminder] = defineField('reminder')
+
+// Bỏ hạn thì không còn nhắc trước hạn được: quay về "Theo cài đặt"
+watch(dueAt, (value) => {
+  if (!value && /^\d+$/.test(reminder.value)) reminder.value = REMINDER_DEFAULT
+})
 
 const formError = ref<string | null>(null)
 const conflict = ref(false)
@@ -88,6 +110,7 @@ function fill(value: TaskResponse | undefined) {
       status: value.status,
       dueAt: toDateTimeLocalValue(value.dueAt, props.timeZone),
       estimatedMinutes: value.estimatedMinutes ?? undefined,
+      reminder: REMINDER_DEFAULT,
     },
   })
 }
@@ -123,6 +146,7 @@ const onSubmit = handleSubmit(async (values) => {
         priority: values.priority,
         dueAt: due ?? undefined,
         estimatedMinutes: values.estimatedMinutes,
+        reminders: toReminderInputs(values.reminder),
       })
       toast.success(t('tasks.toast.created'))
     } else if (task.value) {
@@ -151,8 +175,10 @@ const onSubmit = handleSubmit(async (values) => {
     formError.value = applyServerErrors(
       error,
       setFieldError,
-      ['title', 'description', 'priority', 'dueAt', 'estimatedMinutes'],
+      ['title', 'description', 'priority', 'dueAt', 'estimatedMinutes', 'reminder'],
       t('errors.unexpected'),
+      // Lỗi của lời nhắc gửi kèm (reminders[0].offsetMinutes…) hiện dưới ô "Nhắc việc"
+      (field) => (field.startsWith('reminders') ? 'reminder' : field),
     )
   }
 })
@@ -169,14 +195,11 @@ async function onDelete() {
     formError.value = applyServerErrors(error, () => {}, [], t('errors.unexpected'))
   }
 }
-
-const selectClass =
-  'h-8 w-full rounded-lg border border-input bg-transparent px-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30'
 </script>
 
 <template>
   <Sheet :open="open" @update:open="emit('update:open', $event)">
-    <SheetContent class="w-full overflow-y-auto sm:max-w-lg">
+    <SheetContent class="overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
       <SheetHeader>
         <SheetTitle>{{
           isEdit ? t('tasks.form.editTitle') : t('tasks.form.createTitle')
@@ -282,7 +305,35 @@ const selectClass =
             :aria-invalid="!!errors.estimatedMinutes || undefined"
           />
         </AppFormField>
+
+        <AppFormField
+          v-if="!isEdit"
+          id="task-reminder"
+          :label="t('reminders.field')"
+          :error="errors.reminder"
+          :hint="dueAt ? undefined : t('reminders.needDueHint')"
+        >
+          <select
+            id="task-reminder"
+            v-model="reminder"
+            :class="selectClass"
+            :aria-invalid="!!errors.reminder || undefined"
+          >
+            <option :value="REMINDER_DEFAULT">{{ defaultReminderLabel }}</option>
+            <option :value="REMINDER_NONE">{{ t('reminders.none') }}</option>
+            <option
+              v-for="minutes in PRESET_OFFSETS"
+              :key="minutes"
+              :value="String(minutes)"
+              :disabled="!dueAt"
+            >
+              {{ t('reminders.before', { offset: offsetText(minutes) }) }}
+            </option>
+          </select>
+        </AppFormField>
       </form>
+
+      <TaskReminders v-if="isEdit && task" :task="task" :time-zone="timeZone" />
 
       <SheetFooter class="flex-row justify-between gap-2">
         <Button

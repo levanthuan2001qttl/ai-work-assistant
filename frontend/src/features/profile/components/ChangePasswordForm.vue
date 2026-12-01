@@ -52,7 +52,7 @@ const onSubmit = handleSubmit(async (values) => {
 </script>
 
 <template>
-  <form class="space-y-4" novalidate @submit="onSubmit">
+  <form id="password-form" class="space-y-4" novalidate @submit="onSubmit">
     <Alert
       v-if="status"
       :variant="status.kind === 'error' ? 'destructive' : 'default'"

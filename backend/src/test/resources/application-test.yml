@@ -5,3 +5,7 @@ app:
       secret: test-secret-for-integration-tests-0123456789
   cors:
     allowed-origins: http://localhost:5173
+  reminders:
+    dispatcher:
+      # Test gọi ReminderDispatcher trực tiếp với đồng hồ cố định
+      enabled: false

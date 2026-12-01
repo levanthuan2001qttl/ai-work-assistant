@@ -72,7 +72,9 @@ Content-Type: `application/problem+json`. (RFC 9457 thay thế RFC 7807 từ nă
 | 409 | `EMAIL_ALREADY_EXISTS` | Email đã đăng ký |
 | 409 | `VERSION_CONFLICT` | Dữ liệu đã bị sửa ở nơi khác |
 | 409 | `INVALID_STATUS_TRANSITION` | Chuyển trạng thái không hợp lệ |
-| 409 | `REMINDER_LIMIT_EXCEEDED` | Task đã có 5 reminder |
+| 409 | `REMINDER_LIMIT_EXCEEDED` | Task đã có 5 reminder đang chờ |
+| 409 | `REMINDER_NOT_PENDING` | Xóa reminder đã gửi, đã hủy hoặc đang gửi |
+| 409 | `TASK_CLOSED` | Thêm reminder cho task đã xong hoặc đã hủy |
 | 409 | `TELEGRAM_ALREADY_LINKED` | Chat Telegram đã gắn với tài khoản khác |
 | 429 | `RATE_LIMITED` | Quá số request cho phép; có header `Retry-After` |
 | 429 | `AI_QUOTA_EXCEEDED` | Hết quota AI trong ngày |
@@ -228,7 +230,7 @@ Thu hồi refresh token hiện tại, xóa cookie → `204`.
 
 Mặc định: các task chưa xóa, sắp xếp `dueAt,asc`. Task không có hạn luôn xếp cuối (kể cả khi `desc`). `priority` sắp xếp theo mức độ thật (`URGENT` > `HIGH` > `MEDIUM` > `LOW`), không theo chữ cái. Tham số sai (sort lạ, status lạ, `size` > 100) → `400 VALIDATION_ERROR`.
 
-Mỗi phần tử trong `items` là `TaskSummaryResponse`: như `TaskResponse` nhưng không có `description`, `startAt`, `startedAt`, `source`. Trường `nextReminderAt` sẽ thêm ở bước Reminder.
+Mỗi phần tử trong `items` là `TaskSummaryResponse`: như `TaskResponse` nhưng không có `description`, `startAt`, `startedAt`, `source`.
 
 #### `POST /tasks`
 ```json
@@ -240,7 +242,8 @@ Mỗi phần tử trong `items` là `TaskSummaryResponse`: như `TaskResponse` n
   "dueAt": "2026-12-04T15:00:00+07:00",
   "estimatedMinutes": 45,
   "reminders": [
-    { "type": "BEFORE_DUE", "offsetMinutes": 30 }
+    { "type": "BEFORE_DUE", "offsetMinutes": 30 },
+    { "type": "ABSOLUTE", "remindAt": "2026-12-04T09:00:00+07:00" }
   ]
 }
 ```
@@ -255,35 +258,30 @@ Mỗi phần tử trong `items` là `TaskSummaryResponse`: như `TaskResponse` n
   "dueAt": "2026-12-04T08:00:00Z",
   "startAt": null,
   "estimatedMinutes": 45,
+  "startedAt": null,
   "completedAt": null,
   "overdue": false,
   "source": "WEB",
   "version": 0,
-  "reminders": [
-    {
-      "id": "0193a1c4-...",
-      "type": "BEFORE_DUE",
-      "offsetMinutes": 30,
-      "remindAt": "2026-12-04T07:30:00Z",
-      "status": "PENDING"
-    }
-  ],
   "createdAt": "2026-12-01T08:00:00Z",
   "updatedAt": "2026-12-01T08:00:00Z"
 }
 ```
-Nếu không gửi `reminders`, task có `dueAt` và người dùng đã cài `defaultReminderMinutes` thì hệ thống tự tạo reminder `BEFORE_DUE` (FR-REM-02). Gửi `"reminders": []` để không tạo reminder nào.
+`startedAt`: lần đầu chuyển sang `IN_PROGRESS`. `TaskResponse` **không** kèm danh sách lời nhắc (để module task không phụ thuộc module reminder); lấy bằng `GET /tasks/{id}/reminders`.
 
-> **Tình trạng (2026-12-01):** phần task đã làm xong; trường `reminders` (gửi lên và trả về) sẽ có ở bước Reminder. Hiện tại `TaskResponse` có thêm `startedAt` (lần đầu chuyển sang IN_PROGRESS).
+Trường `reminders` (FR-REM-01, 02):
+- Bỏ trống hoặc `null`: task có `dueAt` và người dùng đã cài `defaultReminderMinutes` thì hệ thống tự tạo một reminder `BEFORE_DUE`. Nếu thời điểm đó đã qua (hạn quá gần) thì bỏ qua, không báo lỗi.
+- `[]`: không tạo reminder nào.
+- Có phần tử: tạo đúng các reminder đó, cùng transaction với task. Một reminder không hợp lệ thì **task cũng không được tạo**; lỗi trả về theo đường dẫn trường, ví dụ `reminders[1].remindAt`.
 
-Validation: `title` 1–200 ký tự (sau khi trim); `description` ≤ 5000; `estimatedMinutes` 1–1440; `priority` bỏ trống = `MEDIUM`; tối đa 5 reminder.
+Validation: `title` 1–200 ký tự (sau khi trim); `description` ≤ 5000; `estimatedMinutes` 1–1440; `priority` bỏ trống = `MEDIUM`; tối đa 5 reminder; quy tắc từng reminder như `POST /tasks/{id}/reminders`.
 
 #### `GET /tasks/{id}`
 Trả `200 TaskResponse`; trả `404` nếu không tồn tại, đã bị xóa hoặc thuộc người khác.
 
 #### `PUT /tasks/{id}`
 Request: `{ "title", "description", "priority", "dueAt", "estimatedMinutes", "version" }` → `200 TaskResponse`.
-Khi `dueAt` thay đổi, các reminder `BEFORE_DUE` chưa gửi được tính lại. Nếu `dueAt` bị bỏ (null), các reminder đó bị hủy. Lỗi: `409 VERSION_CONFLICT`.
+Khi `dueAt` thay đổi, các reminder `BEFORE_DUE` đang chờ được tính lại (`remindAt = dueAt mới − offsetMinutes`, tránh giờ yên lặng). Nếu `dueAt` bị bỏ (null) hoặc thời điểm mới đã qua, reminder đó bị hủy. Reminder `ABSOLUTE` giữ nguyên. Lỗi: `409 VERSION_CONFLICT`.
 
 #### `PATCH /tasks/{id}/status`
 Request: `{ "status": "DONE" }` → `200 TaskResponse`. Đổi sang chính trạng thái hiện tại thì không làm gì (vẫn `200`). Lần đầu chuyển sang `IN_PROGRESS` ghi `startedAt` (dùng cho thống kê thời gian thực tế).
@@ -315,11 +313,35 @@ Soft delete, hủy reminder chưa gửi → `204`.
 // Nhắc vào thời điểm cụ thể
 { "type": "ABSOLUTE", "remindAt": "2026-12-04T09:00:00+07:00" }
 ```
-→ `201 ReminderResponse`. Lỗi:
-- `400 VALIDATION_ERROR`: thời điểm nhắc ở quá khứ, hoặc dùng `BEFORE_DUE` khi task không có hạn.
-- `409 REMINDER_LIMIT_EXCEEDED`: task đã có 5 reminder.
+`offsetMinutes` từ 1 đến 10080 (7 ngày). Thời điểm nhắc rơi vào giờ yên lặng thì vẫn lưu đúng `remindAt`, nhưng `scheduledAt` là cuối giờ yên lặng.
 
-`GET /tasks/{id}/reminders` → `200 [ReminderResponse]`. `DELETE /tasks/{id}/reminders/{reminderId}` → `204` (chỉ xóa được reminder `PENDING`).
+→ `201 ReminderResponse`. Lỗi:
+- `400 VALIDATION_ERROR` (có `errors[].field`): thiếu `offsetMinutes`/`remindAt` theo `type`; thời điểm nhắc đã qua (`remindAt` hoặc `offsetMinutes`); dùng `BEFORE_DUE` khi task không có hạn (`type`).
+- `409 REMINDER_LIMIT_EXCEEDED`: task đã có 5 reminder **đang chờ** (reminder đã gửi/đã hủy không tính).
+- `409 TASK_CLOSED`: task đã xong hoặc đã hủy.
+
+`GET /tasks/{id}/reminders` → `200 [ReminderResponse]`, mọi trạng thái, sắp theo `remindAt`.
+
+`DELETE /tasks/{id}/reminders/{reminderId}` → `204`. Chỉ xóa được reminder `PENDING`; còn lại → `409 REMINDER_NOT_PENDING`. Reminder không thuộc task trong đường dẫn → `404`.
+
+```json
+// ReminderResponse
+{
+  "id": "0193a1d5-...",
+  "taskId": "0193a1c4-...",
+  "type": "ABSOLUTE",
+  "offsetMinutes": null,
+  "remindAt": "2026-12-03T16:00:00Z",     // thời điểm đã chọn (23:00 giờ VN)
+  "scheduledAt": "2026-12-04T00:00:00Z",  // khi PENDING: lần gửi kế tiếp (ở đây: hết giờ yên lặng 07:00)
+  "status": "PENDING",                    // PENDING | PROCESSING | SENT | FAILED | CANCELLED
+  "attemptCount": 0,                      // số lần gửi lỗi; > 0 khi PENDING = đang chờ gửi lại
+  "sentAt": null,
+  "failureReason": null,                  // khi FAILED: NO_CHANNEL (chưa có kênh nhận) | DELIVERY_FAILED
+  "createdAt": "2026-12-01T08:00:00Z"
+}
+```
+
+Gửi lời nhắc: job nền, xem [Architecture §4.1](Architecture.md#41-reminder-engine-phase-1). Lời nhắc được gửi tới mọi kênh nhận đang bật của người dùng; chưa có kênh nào thì `FAILED` với `failureReason = NO_CHANNEL`.
 
 ### 3.5 Dashboard
 

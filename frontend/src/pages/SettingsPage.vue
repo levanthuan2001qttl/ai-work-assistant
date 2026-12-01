@@ -1,10 +1,16 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import ProfileForm from '@/features/profile/components/ProfileForm.vue'
 import ChangePasswordForm from '@/features/profile/components/ChangePasswordForm.vue'
+import PreferencesForm from '@/features/settings/components/PreferencesForm.vue'
+import { useSessionStore } from '@/stores/session'
+import { detectTimezone } from '@/lib/timezones'
 
 const { t } = useI18n()
+const session = useSessionStore()
+const timeZone = computed(() => session.user?.timezone ?? detectTimezone())
 </script>
 
 <template>
@@ -18,6 +24,16 @@ const { t } = useI18n()
       </CardHeader>
       <CardContent>
         <ProfileForm />
+      </CardContent>
+    </Card>
+
+    <Card>
+      <CardHeader>
+        <CardTitle>{{ t('settings.preferences.title') }}</CardTitle>
+        <CardDescription>{{ t('settings.preferences.description', { timeZone }) }}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <PreferencesForm />
       </CardContent>
     </Card>
 

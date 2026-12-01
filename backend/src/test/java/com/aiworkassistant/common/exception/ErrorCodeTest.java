@@ -15,6 +15,31 @@ class ErrorCodeTest {
     }
 
     @Test
+    void everyCodeShouldHaveTitleInBothLanguages() throws Exception {
+        for (String bundle : new String[] {"messages.properties", "messages_en.properties"}) {
+            java.util.Properties messages = new java.util.Properties();
+            try (var reader = new java.io.InputStreamReader(
+                    getClass().getClassLoader().getResourceAsStream(bundle), java.nio.charset.StandardCharsets.UTF_8)) {
+                messages.load(reader);
+            }
+            for (ErrorCode code : ErrorCode.values()) {
+                assertThat(messages.getProperty(code.titleKey()))
+                        .as("%s in %s", code.titleKey(), bundle)
+                        .isNotBlank();
+            }
+        }
+    }
+
+    @Test
+    void fieldValidationExceptionShouldBeValidationError() {
+        FieldValidationException ex = new FieldValidationException("remindAt", "validation.reminder.past");
+
+        assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR);
+        assertThat(ex.getField()).isEqualTo("remindAt");
+        assertThat(ex.getMessageKey()).isEqualTo("validation.reminder.past");
+    }
+
+    @Test
     void businessExceptionShouldKeepCodeAndCopyArgs() {
         Object[] args = {1, "x"};
         BusinessException ex = new BusinessException(ErrorCode.NOT_FOUND, "some.key", args);

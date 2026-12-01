@@ -28,11 +28,11 @@ Tổng: **khoảng 14–15 tuần** cho cả 5 phase (Phase 1–4 khoảng 11 tu
 - [x] Khung backend: Spring Boot 4.2, bảo mật JWT, xử lý lỗi RFC 9457, i18n thông báo lỗi, Flyway migration toàn bộ bảng Phase 1
 - [x] Khung frontend: Vue 3, router + auth guard, HTTP client tự refresh token, i18n vi/en, layout responsive, shadcn-vue
 - [x] Auth (API + UI): đăng ký, đăng nhập, refresh/đăng xuất, giới hạn đăng nhập sai, hồ sơ, cài đặt (API), đổi mật khẩu, xóa tài khoản (API)
-  - Còn lại (làm cùng các bước sau): onboarding 3 bước (UserFlow §2), UI cài đặt giờ làm việc/giờ yên lặng, UI xóa tài khoản
+  - Còn lại (làm cùng các bước sau): onboarding 3 bước (UserFlow §2), UI xóa tài khoản
 - [x] Task CRUD (API + UI): thêm/sửa/xóa (xóa mềm), chuyển trạng thái theo quy tắc, phát hiện sửa đồng thời, lọc/tìm/sắp xếp/phân trang, tick hoàn thành có hoàn tác, mở task theo đường dẫn `/tasks/:id`, phím tắt N
-  - Còn lại (làm ở bước Reminder): gắn reminder khi tạo/sửa task
 - [x] Dashboard: thẻ số liệu (quá hạn dẫn tới danh sách đã lọc), danh sách hôm nay và sắp tới, biểu đồ hoàn thành 7 ngày (có chú thích, dạng bảng), tick hoàn thành ngay trên trang
-- [ ] Reminder engine
+- [x] Reminder engine: lời nhắc trước hạn/vào lúc cụ thể (tối đa 5), nhắc mặc định theo cài đặt, tự tính lại khi đổi hạn và hủy khi task đóng, giờ yên lặng (kể cả qua đêm), job gửi an toàn khi chạy nhiều máy chủ (`SKIP LOCKED`), thử lại 1/5/15 phút, khôi phục khi máy chủ chết giữa chừng, nhật ký gửi; UI: chọn nhắc khi tạo việc, quản lý lời nhắc trong bảng sửa, cài đặt nhắc mặc định/giờ yên lặng/giờ và ngày làm việc
+  - Chưa có kênh gửi thật: lời nhắc đến giờ được đánh dấu "Chưa gửi được" (`NO_CHANNEL`) cho tới khi có Telegram bot
 - [ ] Telegram bot
 - [ ] Deploy staging
 

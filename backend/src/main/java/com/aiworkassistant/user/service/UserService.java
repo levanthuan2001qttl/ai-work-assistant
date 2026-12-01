@@ -6,6 +6,7 @@ import com.aiworkassistant.common.exception.NotFoundException;
 import com.aiworkassistant.user.api.NewUserAccount;
 import com.aiworkassistant.user.api.PasswordChangedEvent;
 import com.aiworkassistant.user.api.UserAccounts;
+import com.aiworkassistant.user.api.UserPreferences;
 import com.aiworkassistant.user.api.UserResponse;
 import com.aiworkassistant.user.domain.User;
 import com.aiworkassistant.user.domain.UserSettings;
@@ -17,6 +18,8 @@ import com.aiworkassistant.user.mapper.UserMapper;
 import com.aiworkassistant.user.repository.UserRepository;
 import com.aiworkassistant.user.repository.UserSettingsRepository;
 import java.time.Clock;
+import java.time.DateTimeException;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j
 @Service
 @Transactional(readOnly = true)
-public class UserService implements UserAccounts {
+public class UserService implements UserAccounts, UserPreferences {
 
     private final UserRepository users;
     private final UserSettingsRepository settingsRepository;
@@ -105,6 +108,30 @@ public class UserService implements UserAccounts {
     @Override
     public Optional<UserResponse> findActiveById(UUID userId) {
         return users.findById(userId).filter(User::isActive).map(mapper::toResponse);
+    }
+
+    // ---- UserPreferences (dùng bởi module reminder) ----
+
+    @Override
+    public Optional<ReminderPreferences> reminderPreferences(UUID userId) {
+        return users.findById(userId)
+                .filter(User::isActive)
+                .flatMap(user -> settingsRepository
+                        .findById(userId)
+                        .map(settings -> new ReminderPreferences(
+                                toZone(user.getTimezone()),
+                                settings.getDefaultReminderMinutes(),
+                                settings.getQuietHoursStart(),
+                                settings.getQuietHoursEnd(),
+                                user.getLocale())));
+    }
+
+    private static ZoneId toZone(String timezone) {
+        try {
+            return ZoneId.of(timezone);
+        } catch (DateTimeException ex) {
+            return ZoneId.of(DEFAULT_TIMEZONE);
+        }
     }
 
     // ---- Hồ sơ & cài đặt của người dùng hiện tại ----

@@ -4,6 +4,7 @@ import com.aiworkassistant.common.exception.BusinessException;
 import com.aiworkassistant.common.exception.ErrorCode;
 import com.aiworkassistant.common.exception.NotFoundException;
 import com.aiworkassistant.common.web.PageResponse;
+import com.aiworkassistant.task.api.TaskEvents;
 import com.aiworkassistant.task.domain.Task;
 import com.aiworkassistant.task.domain.TaskSource;
 import com.aiworkassistant.task.domain.TaskStatus;
@@ -18,8 +19,10 @@ import com.aiworkassistant.task.repository.TaskSearchRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +36,7 @@ public class TaskService {
     private final TaskSearchRepository search;
     private final TaskMapper mapper;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     public PageResponse<TaskSummaryResponse> list(UUID userId, TaskListQuery query) {
         Instant now = clock.instant();
@@ -53,7 +57,9 @@ public class TaskService {
                 toInstant(request.dueAt()),
                 request.estimatedMinutes(),
                 TaskSource.WEB);
-        return mapper.toResponse(tasks.saveAndFlush(task), clock.instant());
+        tasks.saveAndFlush(task);
+        events.publishEvent(new TaskEvents.TaskCreated(task.getId(), userId, task.getDueAt(), request.reminders()));
+        return mapper.toResponse(task, clock.instant());
     }
 
     @Transactional
@@ -62,26 +68,38 @@ public class TaskService {
         if (task.getVersion() != request.version()) {
             throw new BusinessException(ErrorCode.VERSION_CONFLICT);
         }
+        Instant previousDue = task.getDueAt();
         task.update(
                 request.title(),
                 request.description(),
                 request.priority(),
                 toInstant(request.dueAt()),
                 request.estimatedMinutes());
-        return mapper.toResponse(tasks.saveAndFlush(task), clock.instant());
+        tasks.saveAndFlush(task);
+        if (!Objects.equals(previousDue, task.getDueAt())) {
+            events.publishEvent(new TaskEvents.TaskDueChanged(task.getId(), userId, task.getDueAt()));
+        }
+        return mapper.toResponse(task, clock.instant());
     }
 
     @Transactional
     public TaskResponse changeStatus(UUID userId, UUID taskId, TaskStatus status) {
         Task task = load(userId, taskId);
         Instant now = clock.instant();
+        boolean wasOpen = task.getStatus().isOpen();
         task.changeStatus(status, now);
-        return mapper.toResponse(tasks.saveAndFlush(task), now);
+        tasks.saveAndFlush(task);
+        if (wasOpen && !task.getStatus().isOpen()) {
+            events.publishEvent(new TaskEvents.TaskClosed(task.getId(), userId));
+        }
+        return mapper.toResponse(task, now);
     }
 
     @Transactional
     public void delete(UUID userId, UUID taskId) {
-        load(userId, taskId).softDelete(clock.instant());
+        Task task = load(userId, taskId);
+        task.softDelete(clock.instant());
+        events.publishEvent(new TaskEvents.TaskClosed(task.getId(), userId));
     }
 
     private Task load(UUID userId, UUID taskId) {

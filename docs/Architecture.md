@@ -90,7 +90,7 @@ flowchart TD
     scheduling --> integration
 ```
 
-Ví dụ sự kiện của module `task`: `TaskCreatedEvent`, `TaskDueChangedEvent`, `TaskStatusChangedEvent`, `TaskDeletedEvent`. Module `reminder` lắng nghe các sự kiện này để tạo, tính lại hoặc hủy reminder (dùng `@TransactionalEventListener(phase = AFTER_COMMIT)` cho việc có tác động bên ngoài; xử lý trong cùng transaction khi cần nhất quán dữ liệu).
+Sự kiện của module `task` (`task/api/TaskEvents`): `TaskCreated` (kèm lời nhắc gửi lên), `TaskDueChanged`, `TaskClosed` (hoàn thành, hủy hoặc xóa). Module `reminder` lắng nghe bằng `@EventListener` **trong cùng transaction** để tạo, tính lại hoặc hủy lời nhắc: lời nhắc gửi kèm không hợp lệ thì task cũng không được tạo. Việc có tác động bên ngoài (gửi tin) dùng `@TransactionalEventListener(phase = AFTER_COMMIT)` hoặc job nền. Module `reminder` chỉ phụ thuộc một chiều vào `task` (sự kiện, `TaskLookup`, `ReminderInput`), không có chiều ngược lại.
 
 ### 3.3 Cấu trúc package
 
@@ -112,7 +112,7 @@ backend/src/main/java/com/aiworkassistant/
 │   ├── domain/          # Task (entity), TaskStatus, TaskPriority, quy tắc nghiệp vụ
 │   ├── repository/      # TaskRepository
 │   ├── mapper/          # TaskMapper (MapStruct)
-│   └── event/           # TaskCreatedEvent...
+│   └── api/             # TaskEvents, TaskLookup, ReminderInput: phần module khác được dùng
 ├── reminder/
 ├── notification/
 │   └── channel/         # NotificationChannelSender (interface), TelegramSender...
@@ -142,10 +142,13 @@ flowchart LR
 
 Reminder được lưu trong bảng `reminders`; bảng này đóng vai trò hàng đợi. Một job chạy mỗi **15 giây**:
 
-1. **Nhận việc (claim):** trong một transaction ngắn, chọn tối đa 100 reminder `PENDING` có `next_attempt_at <= now()` bằng `FOR UPDATE SKIP LOCKED`, đổi sang `PROCESSING`, đặt `locked_until = now() + 5 phút`.
-2. **Gửi** (ngoài transaction): gọi `NotificationService` → kênh tương ứng (Telegram).
-3. **Cập nhật kết quả:** thành công → `SENT`; lỗi → tăng `attempt_count`, đặt lại `PENDING` với `next_attempt_at` theo backoff (1 → 5 → 15 phút); quá 3 lần → `FAILED`.
-4. **Khôi phục:** reminder `PROCESSING` quá `locked_until` (do server chết giữa chừng) được đưa về `PENDING`.
+1. **Nhận việc (claim):** trong một transaction ngắn, chọn tối đa 100 reminder `PENDING` có `next_attempt_at <= now()` bằng `FOR UPDATE SKIP LOCKED`, đổi sang `PROCESSING`, đặt `locked_until = now() + 5 phút`. Còn tồn đọng (lượt đầy 100) thì chạy thêm, tối đa 10 lượt mỗi lần.
+2. **Kiểm tra lại trước khi gửi:** task đã đóng/xóa hoặc tài khoản không còn hoạt động → `CANCELLED`; đang trong giờ yên lặng (theo cài đặt **hiện tại**) → trả về `PENDING`, `next_attempt_at` = cuối giờ yên lặng, không tính là lỗi.
+3. **Gửi** (ngoài transaction): `NotificationService` gửi tới **mọi kênh đang bật** của người dùng (mỗi kênh là một `NotificationChannelSender`; Telegram ở bước kế tiếp) và ghi `notification_logs` cho từng lần gửi.
+4. **Cập nhật kết quả** (câu UPDATE có điều kiện `status = 'PROCESSING'`): gửi được qua ít nhất một kênh → `SENT`; người dùng chưa có kênh nào → `FAILED` với `last_error = 'NO_CHANNEL'` (không thử lại); mọi kênh lỗi → tăng `attempt_count`, đặt lại `PENDING` với `next_attempt_at` theo backoff (1 → 5 → 15 phút); lỗi lần thứ 4 → `FAILED`.
+5. **Khôi phục:** reminder `PROCESSING` quá `locked_until` (do server chết giữa chừng) được đưa về `PENDING`.
+
+Tạo, tính lại, hủy lời nhắc theo task: xem [API](API.md#34-reminders). Lời nhắc được tạo với `next_attempt_at` đã tránh giờ yên lặng để giao diện hiển thị được giờ gửi thực tế. Chỉ số theo dõi: `reminder.dispatched` (theo kết quả), `reminder.dispatch.lag` (độ trễ từ `remind_at` tới lúc gửi). Cấu hình: `app.reminders.dispatcher.*` (`enabled`, `interval`, `batch-size`, `lock-duration`); profile test tắt job để test tự gọi `ReminderDispatcher`.
 
 `SKIP LOCKED` cho phép chạy nhiều instance mà không gửi trùng, không cần ShedLock hay message broker. SQL mẫu: [Database](Database.md#6-truy-vấn-quan-trọng).
 

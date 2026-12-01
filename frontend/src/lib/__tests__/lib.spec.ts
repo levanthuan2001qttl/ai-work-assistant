@@ -33,6 +33,22 @@ describe('applyServerErrors', () => {
     expect(applyServerErrors(new Error('x'), vi.fn(), ['a'], 'fallback')).toBe('fallback')
   })
 
+  it('đổi tên trường của server sang trường của form', () => {
+    const setFieldError = vi.fn<(field: 'reminder', message: string) => void>()
+    const error = problemError({
+      status: 400,
+      code: 'VALIDATION_ERROR',
+      errors: [{ field: 'reminders[0].offsetMinutes', message: 'Đã qua' }],
+    })
+
+    const result = applyServerErrors(error, setFieldError, ['reminder'], 'fallback', (field) =>
+      field.startsWith('reminders') ? 'reminder' : field,
+    )
+
+    expect(result).toBeNull()
+    expect(setFieldError).toHaveBeenCalledWith('reminder', 'Đã qua')
+  })
+
   it('gán lỗi vào trường đã biết, báo chung cho trường lạ', () => {
     const setFieldError = vi.fn<(field: 'email', message: string) => void>()
     const error = problemError({

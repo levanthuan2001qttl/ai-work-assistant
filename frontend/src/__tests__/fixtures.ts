@@ -1,5 +1,42 @@
 import { AxiosError, type AxiosResponse } from 'axios'
-import type { AuthResponse, TaskPage, TaskResponse, TaskSummary, UserResponse } from '@/api/types'
+import type {
+  AuthResponse,
+  ReminderResponse,
+  TaskPage,
+  TaskResponse,
+  TaskSummary,
+  UserResponse,
+  UserSettingsResponse,
+} from '@/api/types'
+
+export function testReminder(overrides: Partial<ReminderResponse> = {}): ReminderResponse {
+  return {
+    id: '0193a1d5-0000-7000-8000-000000000001',
+    taskId: '0193a1c4-0000-7000-8000-000000000001',
+    type: 'BEFORE_DUE',
+    offsetMinutes: 30,
+    remindAt: '2030-12-04T07:30:00Z',
+    scheduledAt: '2030-12-04T07:30:00Z',
+    status: 'PENDING',
+    attemptCount: 0,
+    sentAt: null,
+    failureReason: null,
+    createdAt: '2026-12-01T00:00:00Z',
+    ...overrides,
+  }
+}
+
+export function testSettings(overrides: Partial<UserSettingsResponse> = {}): UserSettingsResponse {
+  return {
+    workStartTime: '08:30',
+    workEndTime: '17:30',
+    workDays: [1, 2, 3, 4, 5],
+    defaultReminderMinutes: 30,
+    quietHoursStart: null,
+    quietHoursEnd: null,
+    ...overrides,
+  }
+}
 
 export function testTask(overrides: Partial<TaskResponse> = {}): TaskResponse {
   return {

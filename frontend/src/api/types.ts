@@ -23,6 +23,10 @@ export type UpdateTaskRequest = Schemas['UpdateTaskRequest']
 export type TaskStatus = TaskResponse['status']
 export type TaskPriority = TaskResponse['priority']
 
+export type ReminderInput = Schemas['ReminderInput']
+export type ReminderResponse = Schemas['ReminderResponse']
+export type ReminderStatus = ReminderResponse['status']
+
 export type DashboardSummary = Schemas['DashboardSummaryResponse']
 export type DailyCompletion = Schemas['DailyCompletionResponse']
 

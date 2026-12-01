@@ -55,3 +55,9 @@ app:
       refresh-token-ttl: 30d
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  reminders:
+    dispatcher:
+      enabled: true
+      interval: PT15S
+      batch-size: 100
+      lock-duration: 5m

@@ -113,7 +113,7 @@ test.describe('luồng đầy đủ với backend thật', { tag: '@fullstack' }
     await page.goto('/settings')
     await expect(page.locator('#profile-fullName')).toHaveValue('Người Dùng E2E')
     await page.locator('#profile-fullName').fill('Người Dùng Đã Sửa')
-    await page.getByRole('button', { name: 'Lưu' }).click()
+    await page.locator('#profile-form').getByRole('button', { name: 'Lưu' }).click()
     await expect(page.getByRole('status')).toHaveText('Đã lưu thay đổi.')
 
     // Desktop: nút trong sidebar; mobile: nút icon trên header (cùng tên truy cập "Đăng xuất")

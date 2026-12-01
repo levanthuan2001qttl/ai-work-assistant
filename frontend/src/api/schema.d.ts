@@ -95,6 +95,24 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/tasks/{taskId}/reminders': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Danh sách lời nhắc của task (mọi trạng thái), theo thời điểm nhắc */
+    get: operations['list_1']
+    put?: never
+    /** Thêm lời nhắc (tối đa 5 lời nhắc đang chờ mỗi task) */
+    post: operations['add']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/auth/register': {
     parameters: {
       query?: never
@@ -231,6 +249,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/tasks/{taskId}/reminders/{reminderId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Xóa lời nhắc đang chờ gửi */
+    delete: operations['delete_1']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -333,6 +368,59 @@ export interface components {
       dueAt?: string
       /** Format: int32 */
       estimatedMinutes?: number
+      /** @description Lời nhắc tạo cùng task. Bỏ trống (null) = lời nhắc mặc định theo cài đặt (nếu task có hạn); [] = không nhắc. */
+      reminders?: components['schemas']['ReminderInput'][] | null
+    }
+    /** @description BEFORE_DUE: nhắc trước hạn offsetMinutes phút. ABSOLUTE: nhắc đúng thời điểm remindAt. */
+    ReminderInput: {
+      /** @enum {string} */
+      type: 'BEFORE_DUE' | 'ABSOLUTE'
+      /** Format: int32 */
+      offsetMinutes?: number
+      /**
+       * Format: date-time
+       * @example 2026-12-04T09:00:00+07:00
+       */
+      remindAt?: string
+    }
+    ReminderResponse: {
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      taskId: string
+      /** @enum {string} */
+      type: 'BEFORE_DUE' | 'ABSOLUTE'
+      /**
+       * Format: int32
+       * @description Số phút nhắc trước hạn (chỉ có với BEFORE_DUE)
+       */
+      offsetMinutes?: number | null
+      /**
+       * Format: date-time
+       * @description Thời điểm nhắc đã chọn
+       */
+      remindAt: string
+      /**
+       * Format: date-time
+       * @description Thời điểm sẽ gửi khi đang chờ; khác remindAt nếu bị hoãn vì giờ yên lặng hoặc đang chờ gửi lại
+       */
+      scheduledAt?: string | null
+      /** @enum {string} */
+      status: 'PENDING' | 'PROCESSING' | 'SENT' | 'FAILED' | 'CANCELLED'
+      /**
+       * Format: int32
+       * @description Số lần gửi lỗi; > 0 khi đang chờ nghĩa là đang chờ gửi lại
+       */
+      attemptCount: number
+      /** Format: date-time */
+      sentAt?: string | null
+      /**
+       * @description Lý do không gửi được (khi status = FAILED)
+       * @enum {string|null}
+       */
+      failureReason?: 'NO_CHANNEL' | 'DELIVERY_FAILED' | null
+      /** Format: date-time */
+      createdAt: string
     }
     RegisterRequest: {
       /** Format: email */
@@ -696,6 +784,54 @@ export interface operations {
       }
     }
   }
+  list_1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        taskId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ReminderResponse'][]
+        }
+      }
+    }
+  }
+  add: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        taskId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReminderInput']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ReminderResponse']
+        }
+      }
+    }
+  }
   register: {
     parameters: {
       query?: never
@@ -875,6 +1011,27 @@ export interface operations {
         content: {
           '*/*': components['schemas']['DashboardSummaryResponse']
         }
+      }
+    }
+  }
+  delete_1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        taskId: string
+        reminderId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
     }
   }

@@ -9,6 +9,7 @@ import {
 } from '@tanstack/vue-query'
 import { taskApi, type TaskFilters } from './api'
 import { dashboardKeys } from '@/features/dashboard/queries'
+import { reminderKeys } from '@/features/reminders/queries'
 import type {
   CreateTaskRequest,
   TaskPage,
@@ -25,11 +26,15 @@ export const taskKeys = {
   detail: (id: string) => [...taskKeys.all, 'detail', id] as const,
 }
 
-/** Làm mới mọi nơi hiển thị danh sách task: trang Công việc và trang Tổng quan. */
+/**
+ * Làm mới mọi nơi hiển thị task: trang Công việc, trang Tổng quan, và lời nhắc (server tính lại khi đổi hạn,
+ * hủy khi task đóng).
+ */
 function refreshTaskViews(queryClient: QueryClient) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: taskKeys.lists() }),
     queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
+    queryClient.invalidateQueries({ queryKey: reminderKeys.all }),
   ])
 }
 

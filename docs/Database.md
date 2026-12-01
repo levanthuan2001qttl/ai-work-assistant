@@ -204,13 +204,13 @@ Index:
 | `type` | varchar(20) | NOT NULL, CHECK | `ABSOLUTE`, `BEFORE_DUE` |
 | `offset_minutes` | integer | NULL, CHECK > 0 | Bắt buộc khi `type = 'BEFORE_DUE'` |
 | `remind_at` | timestamptz | NOT NULL | Thời điểm nhắc đã tính (UTC) |
-| `channel` | varchar(20) | NOT NULL, DEFAULT `'TELEGRAM'` | Kênh gửi |
+| `channel` | varchar(20) | NOT NULL, DEFAULT `'TELEGRAM'` | Dự phòng cho việc chọn kênh theo từng lời nhắc; **hiện chưa dùng**: lời nhắc được gửi tới mọi kênh đang bật của người dùng |
 | `status` | varchar(20) | NOT NULL, DEFAULT `'PENDING'`, CHECK | `PENDING`, `PROCESSING`, `SENT`, `FAILED`, `CANCELLED` |
-| `next_attempt_at` | timestamptz | NOT NULL | Lần gửi kế tiếp; ban đầu = `remind_at` (hoặc cuối giờ yên lặng) |
-| `attempt_count` | integer | NOT NULL, DEFAULT 0 | |
+| `next_attempt_at` | timestamptz | NOT NULL | Lần gửi kế tiếp; ban đầu = `remind_at` (hoặc cuối giờ yên lặng), sau lỗi = lịch thử lại |
+| `attempt_count` | integer | NOT NULL, DEFAULT 0 | Số lần gửi lỗi (hoãn vì giờ yên lặng không tính) |
 | `locked_until` | timestamptz | NULL | Hạn giữ khi đang `PROCESSING` |
 | `sent_at` | timestamptz | NULL | |
-| `last_error` | varchar(500) | NULL | |
+| `last_error` | varchar(500) | NULL | Lỗi gần nhất; `NO_CHANNEL` = người dùng chưa có kênh nhận nào |
 | `created_at`, `updated_at` | timestamptz | NOT NULL | |
 
 Ràng buộc:
@@ -311,11 +311,12 @@ Migration dự kiến cho Phase 1:
 
 **Nhận reminder đến hạn** (job chạy mỗi 15 giây, an toàn khi chạy nhiều instance):
 
+Thời điểm hiện tại được truyền từ `Clock` của ứng dụng (tham số `:now`) thay vì `now()` để test được. `attempt_count` chỉ tăng khi gửi lỗi (`ReminderDispatcher`).
+
 ```sql
 UPDATE reminders r
 SET status          = 'PROCESSING',
     locked_until    = now() + interval '5 minutes',
-    attempt_count   = r.attempt_count + 1,
     updated_at      = now()
 WHERE r.id IN (
     SELECT id

@@ -61,7 +61,7 @@ const onSubmit = handleSubmit(async (values) => {
 </script>
 
 <template>
-  <form class="space-y-4" novalidate @submit="onSubmit">
+  <form id="profile-form" class="space-y-4" novalidate @submit="onSubmit">
     <Alert
       v-if="status"
       :variant="status.kind === 'error' ? 'destructive' : 'default'"
@@ -72,33 +72,48 @@ const onSubmit = handleSubmit(async (values) => {
 
     <p v-if="profile" class="text-sm text-muted-foreground">{{ profile.email }}</p>
 
-    <AppFormField id="profile-fullName" :label="t('auth.fields.fullName')" :error="errors.fullName">
-      <Input
+    <!-- Khóa các ô cho tới khi tải xong, tránh dữ liệu tải về ghi đè điều người dùng vừa nhập -->
+    <fieldset :disabled="!profile" class="min-w-0 space-y-4">
+      <AppFormField
         id="profile-fullName"
-        v-model="fullName"
-        v-bind="fullNameAttrs"
-        autocomplete="name"
-        :aria-invalid="!!errors.fullName || undefined"
-      />
-    </AppFormField>
-
-    <AppFormField id="profile-timezone" :label="t('auth.fields.timezone')" :error="errors.timezone">
-      <TimezoneSelect id="profile-timezone" v-model="timezone" :invalid="!!errors.timezone" />
-    </AppFormField>
-
-    <AppFormField id="profile-locale" :label="t('settings.profile.locale')" :error="errors.locale">
-      <select
-        id="profile-locale"
-        v-model="locale"
-        class="h-8 w-full rounded-lg border border-input bg-transparent px-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
+        :label="t('auth.fields.fullName')"
+        :error="errors.fullName"
       >
-        <option v-for="code in SUPPORTED_LOCALES" :key="code" :value="code">
-          {{ t(`languages.${code}`) }}
-        </option>
-      </select>
-    </AppFormField>
+        <Input
+          id="profile-fullName"
+          v-model="fullName"
+          v-bind="fullNameAttrs"
+          autocomplete="name"
+          :aria-invalid="!!errors.fullName || undefined"
+        />
+      </AppFormField>
 
-    <Button type="submit" :disabled="isPending">
+      <AppFormField
+        id="profile-timezone"
+        :label="t('auth.fields.timezone')"
+        :error="errors.timezone"
+      >
+        <TimezoneSelect id="profile-timezone" v-model="timezone" :invalid="!!errors.timezone" />
+      </AppFormField>
+
+      <AppFormField
+        id="profile-locale"
+        :label="t('settings.profile.locale')"
+        :error="errors.locale"
+      >
+        <select
+          id="profile-locale"
+          v-model="locale"
+          class="h-8 w-full rounded-lg border border-input bg-transparent px-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
+        >
+          <option v-for="code in SUPPORTED_LOCALES" :key="code" :value="code">
+            {{ t(`languages.${code}`) }}
+          </option>
+        </select>
+      </AppFormField>
+    </fieldset>
+
+    <Button type="submit" :disabled="isPending || !profile">
       {{ isPending ? t('common.loading') : t('common.save') }}
     </Button>
   </form>
