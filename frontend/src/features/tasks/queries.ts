@@ -1,11 +1,20 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+  type QueryKey,
+} from '@tanstack/vue-query'
 import { taskApi, type TaskFilters } from './api'
+import { dashboardKeys } from '@/features/dashboard/queries'
 import type {
   CreateTaskRequest,
   TaskPage,
   TaskResponse,
   TaskStatus,
+  TaskSummary,
   UpdateTaskRequest,
 } from '@/api/types'
 
@@ -14,6 +23,14 @@ export const taskKeys = {
   lists: () => [...taskKeys.all, 'list'] as const,
   list: (filters: TaskFilters) => [...taskKeys.lists(), filters] as const,
   detail: (id: string) => [...taskKeys.all, 'detail', id] as const,
+}
+
+/** Làm mới mọi nơi hiển thị danh sách task: trang Công việc và trang Tổng quan. */
+function refreshTaskViews(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: taskKeys.lists() }),
+    queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
+  ])
 }
 
 export function useTasksQuery(filters: MaybeRefOrGetter<TaskFilters>) {
@@ -39,7 +56,7 @@ export function useCreateTaskMutation() {
     mutationFn: (body: CreateTaskRequest) => taskApi.create(body),
     onSuccess: (task) => {
       queryClient.setQueryData(taskKeys.detail(task.id), task)
-      return queryClient.invalidateQueries({ queryKey: taskKeys.lists() })
+      return refreshTaskViews(queryClient)
     },
   })
 }
@@ -50,35 +67,42 @@ export function useUpdateTaskMutation() {
     mutationFn: ({ id, body }: { id: string; body: UpdateTaskRequest }) => taskApi.update(id, body),
     onSuccess: (task) => {
       queryClient.setQueryData(taskKeys.detail(task.id), task)
-      return queryClient.invalidateQueries({ queryKey: taskKeys.lists() })
+      return refreshTaskViews(queryClient)
     },
   })
 }
 
-/** Đổi trạng thái với cập nhật lạc quan: giao diện đổi ngay, lỗi thì trả lại như cũ. */
+function withStatus(item: TaskSummary, id: string, status: TaskStatus): TaskSummary {
+  if (item.id !== id) return item
+  const closed = status === 'DONE' || status === 'CANCELLED'
+  return { ...item, status, overdue: closed ? false : item.overdue }
+}
+
+/**
+ * Đổi trạng thái với cập nhật lạc quan: danh sách ở trang Công việc và trang Tổng quan đổi ngay,
+ * lỗi thì trả lại như cũ.
+ */
 export function useChangeTaskStatusMutation() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, status }: { id: string; status: TaskStatus }) =>
       taskApi.changeStatus(id, status),
     onMutate: async ({ id, status }) => {
-      await queryClient.cancelQueries({ queryKey: taskKeys.lists() })
-      const previous = queryClient.getQueriesData<TaskPage>({ queryKey: taskKeys.lists() })
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: taskKeys.lists() }),
+        queryClient.cancelQueries({ queryKey: dashboardKeys.all }),
+      ])
+      const previous: [QueryKey, unknown][] = [
+        ...queryClient.getQueriesData<TaskPage>({ queryKey: taskKeys.lists() }),
+        ...queryClient.getQueriesData<TaskSummary[]>({ queryKey: dashboardKeys.all }),
+      ]
       queryClient.setQueriesData<TaskPage>({ queryKey: taskKeys.lists() }, (page) =>
-        page
-          ? {
-              ...page,
-              items: page.items.map((item) =>
-                item.id === id
-                  ? {
-                      ...item,
-                      status,
-                      overdue: status === 'DONE' || status === 'CANCELLED' ? false : item.overdue,
-                    }
-                  : item,
-              ),
-            }
-          : page,
+        page ? { ...page, items: page.items.map((item) => withStatus(item, id, status)) } : page,
+      )
+      queryClient.setQueriesData<unknown>({ queryKey: dashboardKeys.all }, (data: unknown) =>
+        Array.isArray(data)
+          ? (data as TaskSummary[]).map((item) => withStatus(item, id, status))
+          : data,
       )
       return { previous }
     },
@@ -88,7 +112,7 @@ export function useChangeTaskStatusMutation() {
     onSuccess: (task: TaskResponse) => {
       queryClient.setQueryData(taskKeys.detail(task.id), task)
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: taskKeys.lists() }),
+    onSettled: () => refreshTaskViews(queryClient),
   })
 }
 
@@ -98,7 +122,7 @@ export function useDeleteTaskMutation() {
     mutationFn: (id: string) => taskApi.remove(id),
     onSuccess: (_result, id) => {
       queryClient.removeQueries({ queryKey: taskKeys.detail(id) })
-      return queryClient.invalidateQueries({ queryKey: taskKeys.lists() })
+      return refreshTaskViews(queryClient)
     },
   })
 }

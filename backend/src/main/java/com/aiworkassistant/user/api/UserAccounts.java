@@ -8,6 +8,9 @@ import java.util.UUID;
  */
 public interface UserAccounts {
 
+    /** Múi giờ mặc định khi người dùng chưa chọn. */
+    String DEFAULT_TIMEZONE = "Asia/Ho_Chi_Minh";
+
     /**
      * Tạo tài khoản cùng cài đặt mặc định.
      *

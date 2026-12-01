@@ -23,5 +23,8 @@ export type UpdateTaskRequest = Schemas['UpdateTaskRequest']
 export type TaskStatus = TaskResponse['status']
 export type TaskPriority = TaskResponse['priority']
 
+export type DashboardSummary = Schemas['DashboardSummaryResponse']
+export type DailyCompletion = Schemas['DailyCompletionResponse']
+
 export const TASK_STATUSES: readonly TaskStatus[] = ['TODO', 'IN_PROGRESS', 'DONE', 'CANCELLED']
 export const TASK_PRIORITIES: readonly TaskPriority[] = ['URGENT', 'HIGH', 'MEDIUM', 'LOW']

@@ -38,6 +38,32 @@ export default {
   },
   dashboard: {
     title: 'Tổng quan',
+    greeting: 'Chào {name}, đây là công việc của bạn.',
+    loadError: 'Không tải được số liệu.',
+    stats: {
+      todo: 'Cần làm',
+      inProgress: 'Đang làm',
+      overdue: 'Quá hạn',
+      dueToday: 'Đến hạn hôm nay',
+    },
+    today: {
+      title: 'Hôm nay',
+      empty: 'Hôm nay không có việc nào đến hạn 🎉',
+    },
+    upcoming: {
+      title: 'Sắp tới (7 ngày)',
+      empty: 'Không có việc nào đến hạn trong 7 ngày tới.',
+    },
+    chart: {
+      title: 'Hoàn thành 7 ngày qua',
+      today: 'Hôm nay',
+      completedCount: '{count} việc hoàn thành',
+      summary: 'Tổng cộng {count} việc hoàn thành.',
+      empty: 'Chưa có việc nào hoàn thành trong 7 ngày qua.',
+      showTable: 'Xem dạng bảng',
+      day: 'Ngày',
+      completed: 'Số việc hoàn thành',
+    },
   },
   tasks: {
     title: 'Công việc',

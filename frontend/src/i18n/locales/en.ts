@@ -40,6 +40,32 @@ export default {
   },
   dashboard: {
     title: 'Dashboard',
+    greeting: 'Hi {name}, here is your work.',
+    loadError: 'Could not load the numbers.',
+    stats: {
+      todo: 'To do',
+      inProgress: 'In progress',
+      overdue: 'Overdue',
+      dueToday: 'Due today',
+    },
+    today: {
+      title: 'Today',
+      empty: 'Nothing is due today 🎉',
+    },
+    upcoming: {
+      title: 'Upcoming (7 days)',
+      empty: 'Nothing is due in the next 7 days.',
+    },
+    chart: {
+      title: 'Completed in the last 7 days',
+      today: 'Today',
+      completedCount: '{count} completed',
+      summary: '{count} completed in total.',
+      empty: 'Nothing completed in the last 7 days.',
+      showTable: 'Show as table',
+      day: 'Day',
+      completed: 'Completed',
+    },
   },
   tasks: {
     title: 'Tasks',

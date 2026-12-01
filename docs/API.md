@@ -334,10 +334,10 @@ Soft delete, hủy reminder chưa gửi → `204`.
   ]
 }
 ```
-"Hôm nay" và các ngày trong `completedByDay` được tính theo múi giờ của người dùng.
+"Hôm nay" và các ngày trong `completedByDay` được tính theo múi giờ của người dùng (lấy từ hồ sơ; đổi múi giờ thì "hôm nay" đổi theo). `completedByDay` luôn đủ 7 phần tử, phần tử cuối là hôm nay. `overdue` và `dueToday` có thể trùng nhau (việc đến hạn sáng nay mà chưa xong).
 
-`GET /dashboard/today` → `200 [TaskSummary]`: task quá hạn (xếp trước) và đến hạn hôm nay, chưa xong.
-`GET /dashboard/upcoming?days=7` → `200 [TaskSummary]`.
+`GET /dashboard/today` → `200 [TaskSummaryResponse]`: task còn mở có hạn trước hết ngày hôm nay, gồm cả quá hạn từ những ngày trước; hạn sớm nhất trước; tối đa 50.
+`GET /dashboard/upcoming?days=7` → `200 [TaskSummaryResponse]`: task còn mở đến hạn trong `days` ngày tới, không gồm hôm nay; `days` từ 1 đến 30.
 
 ### 3.6 Telegram
 

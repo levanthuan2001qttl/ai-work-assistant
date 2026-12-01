@@ -3,18 +3,17 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { onKeyStroke, refDebounced } from '@vueuse/core'
-import { toast } from 'vue-sonner'
 import { Plus } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useSessionStore } from '@/stores/session'
 import { detectTimezone } from '@/lib/timezones'
-import type { TaskStatus, TaskSummary } from '@/api/types'
 import TaskFiltersBar from '@/features/tasks/components/TaskFiltersBar.vue'
 import TaskListItem from '@/features/tasks/components/TaskListItem.vue'
 import TaskFormSheet from '@/features/tasks/components/TaskFormSheet.vue'
-import { useChangeTaskStatusMutation, useTasksQuery } from '@/features/tasks/queries'
+import { useTasksQuery } from '@/features/tasks/queries'
+import { useToggleDone } from '@/features/tasks/useToggleDone'
 import {
   DEFAULT_FILTERS,
   filtersFromQuery,
@@ -114,31 +113,14 @@ onKeyStroke(['n', 'N'], (event) => {
 })
 
 // ---- Tick hoàn thành nhanh, có hoàn tác ----
-const { mutate: changeStatus } = useChangeTaskStatusMutation()
+const toggleDone = useToggleDone()
 
-function toggleDone(task: TaskSummary) {
-  const previous: TaskStatus = task.status
-  const next: TaskStatus = previous === 'DONE' ? 'TODO' : 'DONE'
-  changeStatus(
-    { id: task.id, status: next },
-    {
-      onSuccess: () => {
-        const message =
-          next === 'DONE'
-            ? t('tasks.toast.completed', { title: task.title })
-            : t('tasks.toast.reopened', { title: task.title })
-        toast.success(message, {
-          action: {
-            label: t('common.undo'),
-            onClick: () => changeStatus({ id: task.id, status: previous }),
-          },
-        })
-      },
-      onError: () => {
-        toast.error(t('errors.unexpected'))
-      },
-    },
-  )
+// /tasks?new=1 (ví dụ từ nút "Thêm công việc" ở trang Tổng quan) mở sẵn bảng thêm mới
+if (route.query.new === '1') {
+  openCreate()
+  const query = { ...route.query }
+  delete query.new
+  void router.replace({ query, params: route.params })
 }
 </script>
 

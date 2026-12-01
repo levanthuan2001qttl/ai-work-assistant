@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { formatDue, fromDateTimeLocalValue, quickDueValue, toDateTimeLocalValue } from '../datetime'
+import {
+  dayKey,
+  formatDayHeading,
+  formatDue,
+  fromDateTimeLocalValue,
+  quickDueValue,
+  toDateTimeLocalValue,
+  weekdayShort,
+} from '../datetime'
 
 const VN = 'Asia/Ho_Chi_Minh'
 const labels = { today: 'Hôm nay', tomorrow: 'Ngày mai', yesterday: 'Hôm qua' }
@@ -35,5 +43,26 @@ describe('formatDue', () => {
     ['2027-01-05T01:30:00Z', '05/01/2027 08:30'],
   ])('%s → %s', (iso, expected) => {
     expect(formatDue(iso, VN, labels, NOW)).toBe(expected)
+  })
+})
+
+describe('nhóm theo ngày', () => {
+  it('khóa ngày tính theo múi giờ người dùng', () => {
+    // 17:30Z ngày 1 = 00:30 ngày 2 ở Việt Nam
+    expect(dayKey('2026-12-01T17:30:00Z', VN)).toBe('2026-12-02')
+    expect(dayKey('2026-12-01T17:30:00Z', 'Europe/London')).toBe('2026-12-01')
+  })
+
+  it('thứ viết tắt cho trục biểu đồ', () => {
+    expect(weekdayShort('2026-11-30', 'vi')).toBe('T2')
+    expect(weekdayShort('2026-12-06', 'vi')).toBe('CN')
+    expect(weekdayShort('2026-11-30', 'en')).toBe('Mon')
+  })
+
+  it('tiêu đề nhóm: hôm nay, ngày mai, hoặc thứ và ngày', () => {
+    expect(formatDayHeading('2026-12-01', VN, labels, 'vi', NOW)).toBe('Hôm nay')
+    expect(formatDayHeading('2026-12-02', VN, labels, 'vi', NOW)).toBe('Ngày mai')
+    expect(formatDayHeading('2026-12-03', VN, labels, 'vi', NOW)).toBe('Thứ Năm, 03/12')
+    expect(formatDayHeading('2026-12-03', VN, labels, 'en', NOW)).toBe('Thursday, 03/12')
   })
 })

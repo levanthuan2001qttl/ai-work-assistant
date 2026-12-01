@@ -22,7 +22,7 @@ import org.hibernate.annotations.UuidGenerator;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class User {
 
-    public static final String DEFAULT_TIMEZONE = "Asia/Ho_Chi_Minh";
+    public static final String DEFAULT_TIMEZONE = com.aiworkassistant.user.api.UserAccounts.DEFAULT_TIMEZONE;
     public static final String DEFAULT_LOCALE = "vi";
 
     @Id

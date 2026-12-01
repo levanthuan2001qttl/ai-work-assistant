@@ -180,6 +180,57 @@ export interface paths {
     patch: operations['changeStatus']
     trace?: never
   }
+  '/api/v1/dashboard/upcoming': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Việc sắp tới trong N ngày (không gồm hôm nay) */
+    get: operations['upcoming']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/dashboard/today': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Việc hôm nay: quá hạn và đến hạn trong hôm nay */
+    get: operations['today']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/dashboard/summary': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Số liệu tổng quan và số việc hoàn thành 7 ngày gần nhất */
+    get: operations['summary']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -343,6 +394,28 @@ export interface components {
       createdAt: string
       /** Format: date-time */
       updatedAt: string
+    }
+    DailyCompletionResponse: {
+      /** Format: date */
+      date: string
+      /** Format: int64 */
+      count: number
+    }
+    DashboardCountsResponse: {
+      /** Format: int64 */
+      todo: number
+      /** Format: int64 */
+      inProgress: number
+      /** Format: int64 */
+      overdue: number
+      /** Format: int64 */
+      dueToday: number
+    }
+    DashboardSummaryResponse: {
+      counts: components['schemas']['DashboardCountsResponse']
+      /** Format: int64 */
+      completedLast7Days: number
+      completedByDay: components['schemas']['DailyCompletionResponse'][]
     }
     DeleteAccountRequest: {
       password: string
@@ -739,6 +812,68 @@ export interface operations {
         }
         content: {
           '*/*': components['schemas']['TaskResponse']
+        }
+      }
+    }
+  }
+  upcoming: {
+    parameters: {
+      query?: {
+        days?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['TaskSummaryResponse'][]
+        }
+      }
+    }
+  }
+  today: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['TaskSummaryResponse'][]
+        }
+      }
+    }
+  }
+  summary: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['DashboardSummaryResponse']
         }
       }
     }

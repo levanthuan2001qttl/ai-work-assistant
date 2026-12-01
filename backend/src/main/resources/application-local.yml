@@ -19,6 +19,9 @@ app:
     refresh-cookie:
       # Local chạy http://localhost nên không bắt buộc Secure
       secure: false
+    rate-limit:
+      # Chạy thử (kể cả kiểm thử trên trình duyệt) đăng ký nhiều tài khoản từ cùng máy
+      registrations-per-hour: 1000
 
 logging:
   level:
