@@ -1,0 +1,39 @@
+import { describe, it, expect } from 'vitest'
+import { formatDue, fromDateTimeLocalValue, quickDueValue, toDateTimeLocalValue } from '../datetime'
+
+const VN = 'Asia/Ho_Chi_Minh'
+const labels = { today: 'Hôm nay', tomorrow: 'Ngày mai', yesterday: 'Hôm qua' }
+// 2026-12-01 10:00 giờ Việt Nam
+const NOW = new Date('2026-12-01T03:00:00Z')
+
+describe('chuyển đổi giá trị ô nhập ngày giờ', () => {
+  it('hiển thị theo múi giờ người dùng, không theo múi giờ trình duyệt', () => {
+    expect(toDateTimeLocalValue('2026-12-04T08:00:00Z', VN)).toBe('2026-12-04T15:00')
+    expect(toDateTimeLocalValue('2026-12-04T08:00:00Z', 'Europe/London')).toBe('2026-12-04T08:00')
+    expect(toDateTimeLocalValue(null, VN)).toBe('')
+  })
+
+  it('đổi giờ địa phương của người dùng sang UTC', () => {
+    expect(fromDateTimeLocalValue('2026-12-04T15:00', VN)).toBe('2026-12-04T08:00:00.000Z')
+    expect(fromDateTimeLocalValue('', VN)).toBeNull()
+  })
+
+  it('mốc chọn nhanh tính theo ngày của người dùng', () => {
+    expect(quickDueValue('today', VN, NOW)).toBe('2026-12-01T17:00')
+    expect(quickDueValue('tomorrow', VN, NOW)).toBe('2026-12-02T09:00')
+    // 23:30 UTC ngày 1 = 06:30 ngày 2 ở Việt Nam → "hôm nay" là ngày 2
+    expect(quickDueValue('today', VN, new Date('2026-12-01T23:30:00Z'))).toBe('2026-12-02T17:00')
+  })
+})
+
+describe('formatDue', () => {
+  it.each([
+    ['2026-12-01T08:00:00Z', 'Hôm nay 15:00'],
+    ['2026-12-02T02:00:00Z', 'Ngày mai 09:00'],
+    ['2026-11-30T10:00:00Z', 'Hôm qua 17:00'],
+    ['2026-12-20T01:30:00Z', '20/12 08:30'],
+    ['2027-01-05T01:30:00Z', '05/01/2027 08:30'],
+  ])('%s → %s', (iso, expected) => {
+    expect(formatDue(iso, VN, labels, NOW)).toBe(expected)
+  })
+})

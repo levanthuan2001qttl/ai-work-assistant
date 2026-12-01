@@ -44,7 +44,8 @@ export const routes: RouteRecordRaw[] = [
         meta: { titleKey: 'dashboard.title' },
       },
       {
-        path: 'tasks',
+        // /tasks/:id mở sẵn bảng sửa task (link "Mở trên web" từ Telegram)
+        path: 'tasks/:id?',
         name: 'tasks',
         component: () => import('@/pages/TasksPage.vue'),
         meta: { titleKey: 'tasks.title' },

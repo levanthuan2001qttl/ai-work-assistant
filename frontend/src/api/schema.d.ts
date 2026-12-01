@@ -58,6 +58,43 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/tasks/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Chi tiết task */
+    get: operations['get']
+    /** Cập nhật task (gửi kèm version để phát hiện sửa đồng thời) */
+    put: operations['update']
+    post?: never
+    /** Xóa task (xóa mềm) */
+    delete: operations['delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/tasks': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Danh sách task: lọc, tìm, sắp xếp, phân trang */
+    get: operations['list']
+    put?: never
+    /** Tạo task */
+    post: operations['create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/auth/register': {
     parameters: {
       query?: never
@@ -126,6 +163,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/tasks/{id}/status': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** Đổi trạng thái task */
+    patch: operations['changeStatus']
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -177,6 +231,58 @@ export interface components {
       currentPassword: string
       newPassword: string
     }
+    UpdateTaskRequest: {
+      title: string
+      description?: string
+      /** @enum {string} */
+      priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'
+      /** Format: date-time */
+      dueAt?: string
+      /** Format: int32 */
+      estimatedMinutes?: number
+      /** Format: int64 */
+      version: number
+    }
+    TaskResponse: {
+      /** Format: uuid */
+      id: string
+      title: string
+      description?: string | null
+      /** @enum {string} */
+      status: 'TODO' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED'
+      /** @enum {string} */
+      priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'
+      /** Format: date-time */
+      dueAt?: string | null
+      /** Format: date-time */
+      startAt?: string | null
+      /** Format: int32 */
+      estimatedMinutes?: number | null
+      /** Format: date-time */
+      startedAt?: string | null
+      /** Format: date-time */
+      completedAt?: string | null
+      /** @description Còn mở và đã qua hạn */
+      overdue: boolean
+      /** @enum {string} */
+      source: 'WEB' | 'MOBILE' | 'TELEGRAM' | 'AI' | 'OUTLOOK' | 'VOICE'
+      /** Format: int64 */
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    CreateTaskRequest: {
+      title: string
+      description?: string
+      /** @enum {string} */
+      priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'
+      /** Format: date-time */
+      dueAt?: string
+      /** Format: int32 */
+      estimatedMinutes?: number
+    }
     RegisterRequest: {
       /** Format: email */
       email: string
@@ -200,6 +306,43 @@ export interface components {
     LoginRequest: {
       email: string
       password: string
+    }
+    ChangeTaskStatusRequest: {
+      /** @enum {string} */
+      status: 'TODO' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED'
+    }
+    PageResponseTaskSummaryResponse: {
+      items: components['schemas']['TaskSummaryResponse'][]
+      /** Format: int32 */
+      page: number
+      /** Format: int32 */
+      size: number
+      /** Format: int64 */
+      totalItems: number
+      /** Format: int32 */
+      totalPages: number
+    }
+    TaskSummaryResponse: {
+      /** Format: uuid */
+      id: string
+      title: string
+      /** @enum {string} */
+      status: 'TODO' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED'
+      /** @enum {string} */
+      priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'
+      /** Format: date-time */
+      dueAt?: string | null
+      /** Format: int32 */
+      estimatedMinutes?: number | null
+      /** Format: date-time */
+      completedAt?: string | null
+      overdue: boolean
+      /** Format: int64 */
+      version: number
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
     }
     DeleteAccountRequest: {
       password: string
@@ -345,6 +488,141 @@ export interface operations {
       }
     }
   }
+  get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['TaskResponse']
+        }
+      }
+    }
+  }
+  update: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateTaskRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['TaskResponse']
+        }
+      }
+    }
+  }
+  delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  list: {
+    parameters: {
+      query?: {
+        /**
+         * @description Nhiều giá trị, phân tách bằng dấu phẩy
+         * @example TODO,IN_PROGRESS
+         */
+        status?: ('TODO' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED')[]
+        /** @example HIGH,URGENT */
+        priority?: ('LOW' | 'MEDIUM' | 'HIGH' | 'URGENT')[]
+        /** @description Hạn từ (bao gồm) */
+        dueFrom?: string
+        /** @description Hạn đến (không bao gồm) */
+        dueTo?: string
+        /** @description Chỉ task còn mở và đã quá hạn */
+        overdue?: boolean
+        /** @description Tìm trong tiêu đề, không phân biệt hoa thường */
+        q?: string
+        page?: number
+        size?: number
+        /**
+         * @description Trường: dueAt, priority, createdAt, updatedAt; chiều: asc, desc
+         * @example dueAt,asc
+         */
+        sort?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PageResponseTaskSummaryResponse']
+        }
+      }
+    }
+  }
+  create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateTaskRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['TaskResponse']
+        }
+      }
+    }
+  }
   register: {
     parameters: {
       query?: never
@@ -435,6 +713,32 @@ export interface operations {
         }
         content: {
           '*/*': components['schemas']['AuthResponse']
+        }
+      }
+    }
+  }
+  changeStatus: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeTaskStatusRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['TaskResponse']
         }
       }
     }

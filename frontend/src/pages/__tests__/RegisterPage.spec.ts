@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import App from '@/App.vue'
-import { mountWithApp } from '@/__tests__/utils'
+import { mountWithApp, NAV_WAIT } from '@/__tests__/utils'
 import { problemError, testTokens } from '@/__tests__/fixtures'
 import { detectTimezone } from '@/lib/timezones'
 import { authApi } from '@/features/auth/api'
@@ -27,9 +27,6 @@ async function fill(
 describe('RegisterPage', () => {
   beforeEach(() => {
     vi.mocked(authApi.register).mockReset()
-  })
-  afterEach(() => {
-    document.body.innerHTML = ''
   })
 
   it('tự chọn múi giờ của trình duyệt', async () => {
@@ -62,7 +59,7 @@ describe('RegisterPage', () => {
     await fill(wrapper)
     await wrapper.get('form').trigger('submit')
 
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('dashboard'))
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('dashboard'), NAV_WAIT)
     expect(authApi.register).toHaveBeenCalledWith(
       expect.objectContaining({ email: 'a@example.com', fullName: 'Nguyễn Văn A', locale: 'vi' }),
     )

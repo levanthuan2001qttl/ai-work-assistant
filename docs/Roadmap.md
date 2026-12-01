@@ -29,7 +29,8 @@ Tổng: **khoảng 14–15 tuần** cho cả 5 phase (Phase 1–4 khoảng 11 tu
 - [x] Khung frontend: Vue 3, router + auth guard, HTTP client tự refresh token, i18n vi/en, layout responsive, shadcn-vue
 - [x] Auth (API + UI): đăng ký, đăng nhập, refresh/đăng xuất, giới hạn đăng nhập sai, hồ sơ, cài đặt (API), đổi mật khẩu, xóa tài khoản (API)
   - Còn lại (làm cùng các bước sau): onboarding 3 bước (UserFlow §2), UI cài đặt giờ làm việc/giờ yên lặng, UI xóa tài khoản
-- [ ] Task CRUD (API + UI)
+- [x] Task CRUD (API + UI): thêm/sửa/xóa (xóa mềm), chuyển trạng thái theo quy tắc, phát hiện sửa đồng thời, lọc/tìm/sắp xếp/phân trang, tick hoàn thành có hoàn tác, mở task theo đường dẫn `/tasks/:id`, phím tắt N
+  - Còn lại (làm ở bước Reminder): gắn reminder khi tạo/sửa task
 - [ ] Dashboard
 - [ ] Reminder engine
 - [ ] Telegram bot

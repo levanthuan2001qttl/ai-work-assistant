@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import App from '@/App.vue'
-import { mountWithApp } from '@/__tests__/utils'
+import { mountWithApp, NAV_WAIT } from '@/__tests__/utils'
 import { problemError, testTokens, testUser } from '@/__tests__/fixtures'
 import { profileApi } from '@/features/profile/api'
 import { authApi } from '@/features/auth/api'
@@ -39,7 +39,6 @@ describe('SettingsPage', () => {
   })
   afterEach(() => {
     setLocale('vi')
-    document.body.innerHTML = ''
   })
 
   describe('hồ sơ', () => {
@@ -163,7 +162,7 @@ describe('SettingsPage', () => {
     expect(wrapper.get('[data-testid="current-user"]').text()).toBe('Nguyễn Văn A')
     await wrapper.get('[data-testid="logout"]').trigger('click')
 
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('login'))
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('login'), NAV_WAIT)
     expect(useSessionStore().isAuthenticated).toBe(false)
   })
 })

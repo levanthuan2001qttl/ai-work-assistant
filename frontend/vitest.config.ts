@@ -10,6 +10,7 @@ export default mergeConfig(
       exclude: [...configDefaults.exclude, 'e2e/**'],
       root: fileURLToPath(new URL('./', import.meta.url)),
       restoreMocks: true,
+      setupFiles: ['./src/__tests__/setup.ts'],
       // Coverage tối thiểu 80% (docs/CodingStandards.md §7)
       coverage: {
         provider: 'v8',

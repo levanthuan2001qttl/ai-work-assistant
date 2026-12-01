@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import App from '@/App.vue'
-import { mountWithApp } from '@/__tests__/utils'
+import { mountWithApp, NAV_WAIT } from '@/__tests__/utils'
 import { problemError, testTokens, testUser } from '@/__tests__/fixtures'
 import { authApi } from '@/features/auth/api'
 import { useSessionStore } from '@/stores/session'
@@ -27,7 +27,6 @@ describe('LoginPage', () => {
   })
   afterEach(() => {
     setLocale('vi')
-    document.body.innerHTML = ''
   })
 
   it('báo lỗi khi bỏ trống, không gọi API', async () => {
@@ -47,7 +46,7 @@ describe('LoginPage', () => {
 
     await fillAndSubmit(wrapper)
 
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('tasks'))
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('tasks'), NAV_WAIT)
     expect(authApi.login).toHaveBeenCalledWith({ email: 'a@example.com', password: 'Secret123' })
     expect(useSessionStore().accessToken).toBe('access-token')
     expect(i18n.global.locale.value).toBe('en')
@@ -60,7 +59,7 @@ describe('LoginPage', () => {
 
     await fillAndSubmit(wrapper)
 
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('dashboard'))
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('dashboard'), NAV_WAIT)
   })
 
   it('hiển thị thông báo lỗi do server trả về', async () => {

@@ -220,12 +220,15 @@ Thu hồi refresh token hiện tại, xóa cookie → `204`.
 |-------|-------|-------|
 | `status` | `TODO,IN_PROGRESS` | Nhiều giá trị, phân tách bằng dấu phẩy |
 | `priority` | `HIGH,URGENT` | |
-| `dueFrom`, `dueTo` | `2026-12-01T00:00:00+07:00` | Khoảng hạn |
-| `overdue` | `true` | Chỉ task chưa xong và đã quá hạn |
-| `q` | `báo cáo` | Tìm trong tiêu đề |
-| `page`, `size`, `sort` | `sort=dueAt,asc` | Sắp xếp được theo `dueAt`, `priority`, `createdAt`, `updatedAt` |
+| `dueFrom`, `dueTo` | `2026-12-01T00:00:00+07:00` | Khoảng hạn: `dueFrom` tính cả mốc, `dueTo` không tính mốc |
+| `overdue` | `true` | Chỉ task còn mở (TODO, IN_PROGRESS) và đã quá hạn |
+| `q` | `báo cáo` | Tìm trong tiêu đề, không phân biệt hoa thường; ký tự `%`, `_` được hiểu đúng nghĩa đen |
+| `page`, `size` | `page=0&size=20` | `size` từ 1 đến 100 |
+| `sort` | `priority,desc` | Trường: `dueAt`, `priority`, `createdAt`, `updatedAt`; chiều: `asc`, `desc` |
 
-Mặc định: các task chưa xóa, sắp xếp `dueAt asc` (task không có hạn xếp cuối). Mỗi phần tử trong `items` là `TaskSummary`: như `TaskResponse` nhưng không có `description` và `reminders`, thêm `nextReminderAt`.
+Mặc định: các task chưa xóa, sắp xếp `dueAt,asc`. Task không có hạn luôn xếp cuối (kể cả khi `desc`). `priority` sắp xếp theo mức độ thật (`URGENT` > `HIGH` > `MEDIUM` > `LOW`), không theo chữ cái. Tham số sai (sort lạ, status lạ, `size` > 100) → `400 VALIDATION_ERROR`.
+
+Mỗi phần tử trong `items` là `TaskSummaryResponse`: như `TaskResponse` nhưng không có `description`, `startAt`, `startedAt`, `source`. Trường `nextReminderAt` sẽ thêm ở bước Reminder.
 
 #### `POST /tasks`
 ```json
@@ -271,7 +274,9 @@ Mặc định: các task chưa xóa, sắp xếp `dueAt asc` (task không có h�
 ```
 Nếu không gửi `reminders`, task có `dueAt` và người dùng đã cài `defaultReminderMinutes` thì hệ thống tự tạo reminder `BEFORE_DUE` (FR-REM-02). Gửi `"reminders": []` để không tạo reminder nào.
 
-Validation: `title` 1–200 ký tự (sau khi trim); `description` ≤ 5000; `estimatedMinutes` 1–1440; tối đa 5 reminder.
+> **Tình trạng (2026-12-01):** phần task đã làm xong; trường `reminders` (gửi lên và trả về) sẽ có ở bước Reminder. Hiện tại `TaskResponse` có thêm `startedAt` (lần đầu chuyển sang IN_PROGRESS).
+
+Validation: `title` 1–200 ký tự (sau khi trim); `description` ≤ 5000; `estimatedMinutes` 1–1440; `priority` bỏ trống = `MEDIUM`; tối đa 5 reminder.
 
 #### `GET /tasks/{id}`
 Trả `200 TaskResponse`; trả `404` nếu không tồn tại, đã bị xóa hoặc thuộc người khác.
@@ -281,7 +286,7 @@ Request: `{ "title", "description", "priority", "dueAt", "estimatedMinutes", "ve
 Khi `dueAt` thay đổi, các reminder `BEFORE_DUE` chưa gửi được tính lại. Nếu `dueAt` bị bỏ (null), các reminder đó bị hủy. Lỗi: `409 VERSION_CONFLICT`.
 
 #### `PATCH /tasks/{id}/status`
-Request: `{ "status": "DONE" }` → `200 TaskResponse`.
+Request: `{ "status": "DONE" }` → `200 TaskResponse`. Đổi sang chính trạng thái hiện tại thì không làm gì (vẫn `200`). Lần đầu chuyển sang `IN_PROGRESS` ghi `startedAt` (dùng cho thống kê thời gian thực tế).
 
 ##### Quy tắc chuyển trạng thái task
 

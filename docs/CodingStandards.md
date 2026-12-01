@@ -174,6 +174,8 @@ Quy tắc:
 - Tên test mô tả hành vi: `shouldReturn404WhenTaskBelongsToAnotherUser`; cấu trúc Given / When / Then.
 - **Bắt buộc** test kiểm tra quyền sở hữu dữ liệu (người dùng A không đọc/sửa được dữ liệu của B) cho mọi endpoint.
 - Test không gọi mạng thật, không phụ thuộc thứ tự chạy; thời gian cố định bằng `Clock`.
+- Frontend: mount qua `mountWithApp` (tự gỡ component sau mỗi test, xem `src/__tests__/setup.ts`); không tự xóa `document.body` trong file test. Mock API bằng `vi.mock('@/features/<tên>/api')`.
+- E2E: test cần backend thật gắn tag `@fullstack`, chỉ chạy khi đặt `E2E_FULLSTACK=1`; test còn lại giả lập API bằng `page.route` để chạy được trên CI.
 - Sửa bug → thêm test tái hiện bug đó.
 - Test tích hợp với AI dùng response giả lập; chất lượng prompt được đánh giá riêng bằng bộ dữ liệu mẫu.
 
