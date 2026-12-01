@@ -1,0 +1,20 @@
+# Biến môi trường & secret
+.env
+.env.*
+!.env.example
+
+# Cấu hình Claude Code cá nhân
+.claude/settings.local.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+
+# Log
+*.log

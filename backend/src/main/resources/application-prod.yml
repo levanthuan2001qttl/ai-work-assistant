@@ -1,0 +1,11 @@
+# Production: log dạng JSON, tắt Swagger UI.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+logging:
+  structured:
+    format:
+      console: logstash

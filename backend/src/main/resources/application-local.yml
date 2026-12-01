@@ -1,0 +1,22 @@
+# Profile phát triển local. Chạy: ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+# Yêu cầu PostgreSQL từ docker-compose.yml ở thư mục gốc (docker compose up -d postgres).
+spring:
+  config:
+    # Đọc biến môi trường từ file .env ở thư mục gốc (nếu có)
+    import: optional:file:../.env[.properties]
+  datasource:
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB:aiwa}
+    username: ${POSTGRES_USER:aiwa}
+    password: ${POSTGRES_PASSWORD:aiwa}
+  jpa:
+    show-sql: false
+
+app:
+  security:
+    jwt:
+      # Chỉ dùng cho local. Môi trường khác bắt buộc đặt APP_JWT_SECRET.
+      secret: ${APP_JWT_SECRET:local-dev-secret-change-me-0123456789abcdef}
+
+logging:
+  level:
+    com.aiworkassistant: DEBUG
