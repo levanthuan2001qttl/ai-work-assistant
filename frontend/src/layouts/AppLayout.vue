@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { RouterLink, RouterView } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { LayoutDashboard, ListTodo, Settings } from '@lucide/vue'
+import { LayoutDashboard, ListTodo, LogOut, Settings } from '@lucide/vue'
 import AppLanguageSwitcher from '@/components/AppLanguageSwitcher.vue'
+import { Button } from '@/components/ui/button'
+import { useSessionStore } from '@/stores/session'
+import { useLogoutMutation } from '@/features/auth/queries'
 
 const { t } = useI18n()
+const session = useSessionStore()
+const { mutate: logout, isPending: loggingOut } = useLogoutMutation()
 
 const navItems = [
   { name: 'dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
@@ -32,15 +37,41 @@ const navItems = [
           {{ t(item.labelKey) }}
         </RouterLink>
       </nav>
-      <div class="mt-auto px-2">
-        <AppLanguageSwitcher />
+      <div class="mt-auto space-y-3 px-2">
+        <p v-if="session.user" class="truncate text-sm font-medium" data-testid="current-user">
+          {{ session.user.fullName }}
+        </p>
+        <div class="flex items-center justify-between gap-2">
+          <AppLanguageSwitcher />
+          <Button
+            variant="ghost"
+            size="sm"
+            :disabled="loggingOut"
+            data-testid="logout"
+            @click="logout()"
+          >
+            <LogOut aria-hidden="true" />
+            {{ t('auth.logout') }}
+          </Button>
+        </div>
       </div>
     </aside>
 
     <!-- Header (mobile) -->
     <header class="flex items-center justify-between border-b bg-background px-4 py-3 md:hidden">
       <p class="font-semibold">{{ t('app.name') }}</p>
-      <AppLanguageSwitcher />
+      <div class="flex items-center gap-1">
+        <AppLanguageSwitcher />
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          :aria-label="t('auth.logout')"
+          :disabled="loggingOut"
+          @click="logout()"
+        >
+          <LogOut aria-hidden="true" />
+        </Button>
+      </div>
     </header>
 
     <main class="flex-1 px-4 pt-6 pb-24 md:px-8 md:pb-8">

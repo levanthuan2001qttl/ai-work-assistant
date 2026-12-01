@@ -343,14 +343,15 @@ Khác biệt chính giữa mobile và web:
 | Chủ đề | Thiết kế |
 |--------|----------|
 | Mật khẩu | BCrypt (strength 10–12) |
-| Access token | JWT ký HS256 (khóa ≥ 256 bit lấy từ biến môi trường), sống 15 phút; claim: `sub` (userId), `role`, `iat`, `exp` |
-| Refresh token | Chuỗi ngẫu nhiên 256 bit, DB chỉ lưu SHA-256, sống 30 ngày, **xoay vòng** mỗi lần refresh; dùng lại token cũ → thu hồi cả "family" (dấu hiệu bị đánh cắp) |
+| Access token | JWT ký HS256 (khóa ≥ 256 bit lấy từ biến môi trường), sống 15 phút; claim: `sub` (userId), `role`, `sid` (id phiên = refresh token family), `iat`, `exp` |
+| Refresh token | Chuỗi ngẫu nhiên 256 bit, DB chỉ lưu SHA-256, sống 30 ngày, **xoay vòng** mỗi lần refresh. Token vừa bị thay vẫn dùng được trong **30 giây** (hai tab, tải lại trang khi chưa nhận cookie mới); dùng lại sau 30 giây → thu hồi cả "family" (dấu hiệu bị đánh cắp) |
+| Đổi mật khẩu | Thu hồi mọi phiên khác, giữ phiên hiện tại (nhờ claim `sid`). Module user phát `PasswordChangedEvent`, module auth lắng nghe |
 | Mobile | Refresh token gửi trong body, lưu trong Keychain/Keystore |
 | CORS | Chỉ cho phép domain frontend |
 | Phân quyền dữ liệu | Mọi truy vấn có điều kiện `user_id`; test bắt buộc cho trường hợp truy cập tài nguyên của người khác |
 | Webhook | Telegram: secret header; Microsoft Graph: `clientState`; Google: channel token |
 | Token bên thứ ba | Mã hóa AES-256-GCM, khóa từ biến môi trường, có `key_id` để xoay khóa |
-| Rate limit | Đăng nhập: 5 lần/phút theo IP + email; API chung: 100 request/phút/người dùng; AI: quota theo ngày |
+| Rate limit | Đăng nhập sai: 5 lần/phút theo IP + email; đăng ký: 10 lần/giờ theo IP; API chung: 100 request/phút/người dùng (chưa làm); AI: quota theo ngày |
 | Header bảo mật | HSTS, CSP, `X-Content-Type-Options`, `Referrer-Policy` (cấu hình ở Nginx) |
 | Secrets | Biến môi trường / secret manager; không commit `.env` |
 

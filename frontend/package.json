@@ -17,11 +17,13 @@
     "lint:oxlint": "oxlint . --fix",
     "lint:eslint": "eslint . --fix --cache",
     "format": "prettier --write --experimental-cli src/ e2e/",
-    "format:check": "prettier --check --experimental-cli src/ e2e/"
+    "format:check": "prettier --check --experimental-cli src/ e2e/",
+    "gen:api": "openapi-typescript http://localhost:8080/v3/api-docs -o src/api/schema.d.ts"
   },
   "dependencies": {
     "@lucide/vue": "^1.84.0",
     "@tanstack/vue-query": "^5.108.4",
+    "@vueuse/core": "^15.1.0",
     "axios": "^1.21.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
@@ -29,9 +31,11 @@
     "reka-ui": "^2.12.0",
     "shadcn-vue": "^2.9.0",
     "tw-animate-css": "^1.4.0",
+    "vee-validate": "^4.15.1",
     "vue": "^3.5.42",
     "vue-i18n": "^11.4.24",
-    "vue-router": "^5.3.1"
+    "vue-router": "^5.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
@@ -53,6 +57,7 @@
     "jiti": "^2.7.0",
     "jsdom": "^30.0.1",
     "npm-run-all2": "^9.0.3",
+    "openapi-typescript": "^7.13.0",
     "oxlint": "~1.82.0",
     "prettier": "3.9.6",
     "tailwindcss": "^4.3.5",

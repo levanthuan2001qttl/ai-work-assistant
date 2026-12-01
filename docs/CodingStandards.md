@@ -95,7 +95,8 @@
 
 - **Strict mode** (`"strict": true`, `"noUncheckedIndexedAccess": true`).
 - Không dùng `any` (dùng `unknown` rồi thu hẹp kiểu); ESLint báo lỗi `no-explicit-any`.
-- Type của API được **sinh từ OpenAPI** (`openapi-typescript`), không tự viết lại bằng tay.
+- Type của API được **sinh từ OpenAPI** (`openapi-typescript`), không tự viết lại bằng tay. Sau khi đổi API ở backend: chạy backend rồi `pnpm gen:api`, commit file `src/api/schema.d.ts`. Dùng alias trong `src/api/types.ts`.
+- Response DTO ở backend: trường có thể null phải đánh dấu `@Schema(nullable = true)`; các trường còn lại tự động là bắt buộc trong OpenAPI.
 
 ### 3.3 State & dữ liệu
 

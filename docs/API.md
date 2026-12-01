@@ -63,8 +63,10 @@ Content-Type: `application/problem+json`. (RFC 9457 thay thế RFC 7807 từ nă
 | 400 | `VALIDATION_ERROR` | Dữ liệu đầu vào sai |
 | 401 | `UNAUTHORIZED` | Thiếu token hoặc token không hợp lệ |
 | 401 | `TOKEN_EXPIRED` | Access token hết hạn → client gọi refresh |
-| 401 | `INVALID_CREDENTIALS` | Sai email/mật khẩu |
+| 400 | `INCORRECT_PASSWORD` | Sai mật khẩu hiện tại khi đổi mật khẩu / xóa tài khoản |
+| 401 | `INVALID_CREDENTIALS` | Sai email/mật khẩu (không phân biệt email không tồn tại hay sai mật khẩu) |
 | 403 | `FORBIDDEN` | Không đủ quyền (ví dụ API quản trị) |
+| 403 | `ACCOUNT_LOCKED` | Tài khoản bị khóa (chỉ báo khi mật khẩu đúng) |
 | 403 | `AI_DISABLED` | Người dùng chưa đồng ý dùng AI |
 | 404 | `NOT_FOUND` | Không tồn tại hoặc không thuộc về người dùng |
 | 409 | `EMAIL_ALREADY_EXISTS` | Email đã đăng ký |
@@ -168,11 +170,21 @@ Web nhận refresh token trong cookie `refresh_token` (`HttpOnly; Secure; SameSi
 ```
 Lỗi: `400 VALIDATION_ERROR`, `409 EMAIL_ALREADY_EXISTS`, `429 RATE_LIMITED`.
 
+Giới hạn: tối đa 10 lần đăng ký/giờ theo IP (`429 RATE_LIMITED` kèm `Retry-After`).
+
 #### `POST /auth/login`
-Request `{ "email", "password" }` → `200` cùng cấu trúc như đăng ký. Lỗi: `401 INVALID_CREDENTIALS`, `429 RATE_LIMITED`.
+Request `{ "email", "password" }` → `200` cùng cấu trúc như đăng ký. Lỗi: `401 INVALID_CREDENTIALS`, `403 ACCOUNT_LOCKED`, `429 RATE_LIMITED` (sau 5 lần sai trong 1 phút theo IP + email, kèm header `Retry-After` tính bằng giây).
 
 #### `POST /auth/refresh`
-Web: không cần body (đọc cookie). Mobile: `{ "refreshToken": "..." }`. Trả `200` với access token mới và refresh token mới (refresh token cũ hết hiệu lực). Lỗi: `401 UNAUTHORIZED`.
+Web: không cần body (đọc cookie). Mobile: `{ "refreshToken": "..." }`. Trả `200` với access token mới và refresh token mới. Lỗi: `401 UNAUTHORIZED`.
+
+Quy tắc xoay vòng refresh token:
+- Mỗi lần refresh, token cũ bị thay bằng token mới trong cùng phiên.
+- **Khoảng chồng lấn 30 giây:** token vừa bị thay vẫn đổi được token mới. Khoảng này dành cho hai tab refresh cùng lúc, hoặc tải lại trang khi response refresh chưa về nên trình duyệt chưa nhận cookie mới.
+- Dùng lại token cũ **sau** 30 giây bị coi là token bị đánh cắp → thu hồi toàn bộ phiên đó.
+- Phiên đã đăng xuất không thể khôi phục bằng token cũ, kể cả trong 30 giây.
+
+Access token (JWT HS256, 15 phút) có các claim: `sub` (userId), `role`, `sid` (id phiên đăng nhập), `iss`, `iat`, `exp`.
 
 #### `POST /auth/logout`
 Thu hồi refresh token hiện tại, xóa cookie → `204`.

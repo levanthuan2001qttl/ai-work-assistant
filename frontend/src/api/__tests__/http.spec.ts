@@ -1,3 +1,4 @@
+import { testUser } from '@/__tests__/fixtures'
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest'
 import axios, {
   AxiosError,
@@ -26,7 +27,7 @@ const tokens: TokenResponse = {
   accessToken: 'new-token',
   tokenType: 'Bearer',
   expiresIn: 900,
-  user: { id: 'u1', email: 'a@b.c', fullName: 'A', timezone: 'Asia/Ho_Chi_Minh', locale: 'vi' },
+  user: testUser({ email: 'a@b.c' }),
 }
 
 const expiredProblem = { status: 401, code: 'TOKEN_EXPIRED', title: 'expired' }

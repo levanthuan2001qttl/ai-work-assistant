@@ -1,4 +1,7 @@
-# Production: log dạng JSON, tắt Swagger UI.
+# Production: log dạng JSON, tắt Swagger UI, đọc IP thật từ reverse proxy (Nginx/Caddy).
+server:
+  forward-headers-strategy: native
+
 springdoc:
   api-docs:
     enabled: false

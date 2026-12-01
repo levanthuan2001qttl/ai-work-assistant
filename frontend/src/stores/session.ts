@@ -19,10 +19,14 @@ export const useSessionStore = defineStore('session', () => {
     user.value = tokens.user
   }
 
+  function updateUser(updated: SessionUser) {
+    user.value = updated
+  }
+
   function clear() {
     accessToken.value = null
     user.value = null
   }
 
-  return { accessToken, user, restoreAttempted, isAuthenticated, setSession, clear }
+  return { accessToken, user, restoreAttempted, isAuthenticated, setSession, updateUser, clear }
 })

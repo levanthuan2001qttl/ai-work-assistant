@@ -7,6 +7,8 @@ import { defineConfig, devices } from '@playwright/test'
  */
 export default defineConfig({
   testDir: './e2e',
+  // Test gắn @fullstack cần backend thật; chỉ chạy khi đặt E2E_FULLSTACK=1
+  grepInvert: process.env.E2E_FULLSTACK ? undefined : /@fullstack/,
   timeout: 30 * 1000,
   expect: { timeout: 5000 },
   forbidOnly: !!process.env.CI,

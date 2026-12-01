@@ -27,7 +27,8 @@ Tổng: **khoảng 14–15 tuần** cho cả 5 phase (Phase 1–4 khoảng 11 tu
 - [x] Khởi tạo repo, git, CI (GitHub Actions), Docker Compose (PostgreSQL 18)
 - [x] Khung backend: Spring Boot 4.2, bảo mật JWT, xử lý lỗi RFC 9457, i18n thông báo lỗi, Flyway migration toàn bộ bảng Phase 1
 - [x] Khung frontend: Vue 3, router + auth guard, HTTP client tự refresh token, i18n vi/en, layout responsive, shadcn-vue
-- [ ] Auth (API + UI)
+- [x] Auth (API + UI): đăng ký, đăng nhập, refresh/đăng xuất, giới hạn đăng nhập sai, hồ sơ, cài đặt (API), đổi mật khẩu, xóa tài khoản (API)
+  - Còn lại (làm cùng các bước sau): onboarding 3 bước (UserFlow §2), UI cài đặt giờ làm việc/giờ yên lặng, UI xóa tài khoản
 - [ ] Task CRUD (API + UI)
 - [ ] Dashboard
 - [ ] Reminder engine

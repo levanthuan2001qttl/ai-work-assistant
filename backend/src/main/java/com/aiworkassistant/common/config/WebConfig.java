@@ -1,15 +1,18 @@
 package com.aiworkassistant.common.config;
 
+import com.aiworkassistant.common.security.AuthUserArgumentResolver;
 import java.time.Clock;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.LocaleResolver;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.i18n.AcceptHeaderLocaleResolver;
 
 @Configuration
-public class WebConfig {
+public class WebConfig implements WebMvcConfigurer {
 
     public static final Locale VIETNAMESE = Locale.of("vi");
 
@@ -26,5 +29,11 @@ public class WebConfig {
     @Bean
     Clock clock() {
         return Clock.systemUTC();
+    }
+
+    /** Controller nhận tham số {@code AuthUser} (người dùng hiện tại). */
+    @Override
+    public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
+        resolvers.add(new AuthUserArgumentResolver());
     }
 }

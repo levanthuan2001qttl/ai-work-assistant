@@ -4,24 +4,13 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios'
 import { isProblemDetail } from './problem'
+import type { AuthResponse, UserResponse } from './types'
 
 export const API_BASE_URL = '/api/v1'
 
-/** Kết quả của POST /auth/refresh (docs/API.md §3.1). */
-export interface TokenResponse {
-  accessToken: string
-  tokenType: 'Bearer'
-  expiresIn: number
-  user: SessionUser
-}
-
-export interface SessionUser {
-  id: string
-  email: string
-  fullName: string
-  timezone: string
-  locale: 'vi' | 'en'
-}
+/** Kết quả của POST /auth/login | register | refresh (docs/API.md §3.1). */
+export type TokenResponse = AuthResponse
+export type SessionUser = UserResponse
 
 export interface HttpClientOptions {
   baseURL?: string

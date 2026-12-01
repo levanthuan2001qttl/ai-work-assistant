@@ -33,7 +33,7 @@
 | Lập lịch job | Spring `@Scheduled` + PostgreSQL `FOR UPDATE SKIP LOCKED` | Không cần Quartz hay message broker ở MVP; thêm ShedLock cho cron job ở Phase 2 |
 | HTTP client | Spring `RestClient` | Gọi Telegram, Microsoft Graph, Google |
 | Chịu lỗi | Resilience4j (retry, circuit breaker, timeout) | Cho mọi lời gọi ra ngoài |
-| Rate limit | Bucket4j (in-memory) | Chuyển sang Redis khi chạy nhiều instance |
+| Rate limit | Tự viết, in-memory (`common/ratelimit/FixedWindowRateLimiter`) | Đủ cho 1 instance; chuyển sang Bucket4j + Redis khi chạy nhiều instance |
 | AI | Spring AI (bản tương thích Spring Boot 4) + OpenAI | Phase 2; gọi qua interface `LlmClient` để đổi nhà cung cấp |
 | Logging | SLF4J + Logback, log JSON (logstash-logback-encoder) | |
 | Observability | Spring Boot Actuator · Micrometer (metrics + tracing) · Prometheus | Grafana từ Phase 2 |
@@ -60,10 +60,10 @@
 | Client state | Pinia | Chỉ state phía client: phiên đăng nhập, tùy chọn giao diện |
 | Server state | TanStack Query for Vue (`@tanstack/vue-query`) | Tên trong tài liệu cũ: "Vue Query" |
 | HTTP | Axios | Interceptor: gắn token, tự refresh khi 401 |
-| Type cho API | `openapi-typescript` | Sinh type từ OpenAPI spec của backend |
+| Type cho API | `openapi-typescript` | `pnpm gen:api` (khi backend đang chạy) sinh `src/api/schema.d.ts`; mọi trường của schema `*Response` là bắt buộc, trừ trường đánh dấu `@Schema(nullable = true)` |
 | UI | Tailwind CSS 4 + **shadcn-vue** (Reka UI) | Mã nguồn mở (MIT); code component nằm trong repo (`src/components/ui`), thêm bằng `pnpm dlx shadcn-vue@latest add <component>`. **Không dùng PrimeVue 5**: từ bản 5 thư viện này đã chuyển sang giấy phép thương mại, cần license key |
 | Icon | Lucide (`@lucide/vue`) | |
-| Form | VeeValidate + Zod | |
+| Form | VeeValidate + Zod 4 | Nối hai thư viện qua adapter tự viết `src/lib/zod-form.ts` (`@vee-validate/zod` chính thức mới hỗ trợ Zod 3) |
 | Biểu đồ | Apache ECharts (`vue-echarts`) | Dashboard, Analytics |
 | Ngày giờ | date-fns + date-fns-tz | Hiển thị theo múi giờ người dùng |
 | Đa ngôn ngữ | vue-i18n | vi (mặc định), en |

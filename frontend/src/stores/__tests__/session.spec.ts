@@ -1,3 +1,4 @@
+import { testUser } from '@/__tests__/fixtures'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useSessionStore } from '../session'
@@ -15,7 +16,7 @@ describe('session store', () => {
       accessToken: 'abc',
       tokenType: 'Bearer',
       expiresIn: 900,
-      user: { id: 'u1', email: 'a@b.c', fullName: 'A', timezone: 'Asia/Ho_Chi_Minh', locale: 'vi' },
+      user: testUser({ email: 'a@b.c' }),
     })
     expect(session.isAuthenticated).toBe(true)
     expect(session.user?.email).toBe('a@b.c')

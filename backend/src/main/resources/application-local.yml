@@ -16,6 +16,9 @@ app:
     jwt:
       # Chỉ dùng cho local. Môi trường khác bắt buộc đặt APP_JWT_SECRET.
       secret: ${APP_JWT_SECRET:local-dev-secret-change-me-0123456789abcdef}
+    refresh-cookie:
+      # Local chạy http://localhost nên không bắt buộc Secure
+      secure: false
 
 logging:
   level:
